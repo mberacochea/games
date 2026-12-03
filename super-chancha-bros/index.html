@@ -515,7 +515,7 @@ function level3(){ // La Teja: hay que llegar a presidente de Progreso
 const tile=(tx,ty)=>tx<0||tx>=LW?'S':ty<0||ty>=LH?'.':G[ty][tx];
 
 // ---------------------------------------------------------------- estado
-let carry={big:false,fire:false},results=[];
+let carry={big:false,fire:false},results=[],titleSel=0;
 let p,camX=0,flag=null,combo=0,bubble=null,sayCD=0,frame=0;
 let state='title',stateT=0,score=0,coins=0,totalMos=0,lives=3,time=300,timeT=0,checkpoint=false,hurried=false,paused=false,deathCause='',tip='';
 
@@ -529,7 +529,7 @@ function newPlayer(){
   return {x:sx,y:13*T-h,w:12,h,vx:0,vy:0,big:carry.big,fire:carry.fire,face:1,onGround:false,inv:0,star:0,anim:0,
     dead:false,growT:0,kickGrace:0,hidden:false,mila:0};
 }
-function newGame(){LV=0;carry={big:false,fire:false};results=[];score=0;coins=0;totalMos=0;lives=3;checkpoint=false;goCard();}
+function newGame(lv=0){LV=lv;carry={big:false,fire:false};results=[];score=0;coins=0;totalMos=0;lives=3;checkpoint=false;goCard();}
 function goCard(){state='card';stateT=0;tip=pick(TIPS);musicPlaying=false;}
 function startLevel(){
   buildLevel();p=newPlayer();camX=Math.max(0,p.x-110);time=300;timeT=0;hurried=false;tempo=1;combo=0;
@@ -778,7 +778,13 @@ function update(){
   if(pressed('m')){musicOn=!musicOn;}
   if(sayCD>0)sayCD--;
   if(bubble&&--bubble.t<=0)bubble=null;
-  if(state==='title'){if(pressed('s')||pressed('j'))newGame();}
+  if(state==='title'){ // selector de pantalla
+    const n=LEVELS.length;
+    if(pressed('l')){titleSel=(titleSel+n-1)%n;SFX.kick();}
+    if(pressed('r')){titleSel=(titleSel+1)%n;SFX.kick();}
+    if(LV!==titleSel){LV=titleSel;buildLevel();camX=0;}
+    if(pressed('s')||pressed('j'))newGame(titleSel);
+  }
   else if(state==='card'){if(stateT>150)startLevel();}
   else if(state==='play')updatePlay();
   else if(state==='dying'){
@@ -1026,7 +1032,7 @@ function drawHUD(){
   txt('TIEMPO',214,8,6);if(state!=='title')txt(String(Math.max(0,time)).padStart(3,'0'),220,17,8,time<=100?'#ff8a8a':'#fff');
 }
 function drawTitle(){
-  box(14,32,228,176);
+  box(14,32,228,194);
   txt('SUPER CHANCHA BROS',128,42,12,'#ffd84a','center');
   txt('Andrés Marcelo contra los Arbovirus',128,60,5,'#ff7ab6','center');
   ctx.drawImage(SP.bigShirt[(frame>>4)%2?'stand':'walk1'],44,72,32,64);
@@ -1037,7 +1043,9 @@ function drawTitle(){
   intro.forEach((l,i)=>txt(l,128,150+i*8,5,'#fff','center'));
   txt('FLECHAS caminar  Z/ESPACIO saltar',128,178,4,'#9fd3ff','center');
   txt('X correr / tirar vacunas  M música  P pausa',128,185,4,'#9fd3ff','center');
-  if((frame>>5)%2===0)txt('APRETÁ ENTER, BO',128,195,7,'#7ed957','center');
+  txt('ELEGÍ PANTALLA',128,193,4,'#cde','center');
+  const SL=LEVELS[titleSel];txt('< '+SL.num+' '+SL.name+' >',128,199,7,'#ffd84a','center');
+  if((frame>>5)%2===0)txt('APRETÁ ENTER, BO',128,211,6,'#7ed957','center');
 }
 function drawCard(){
   ctx.fillStyle='#000';ctx.fillRect(0,0,VW,VH);drawHUD();
@@ -1063,7 +1071,7 @@ function drawWin(){
   txt(L.where,128,96,5,'#9fd3ff','center');
   wrap(L.jokes[g-1],200,5).forEach((l,i)=>txt(l,128,110+i*8,5,'#fff','center'));
   txt('Mosquitos: '+totalMos+'   Puntos: '+score,128,143,5,'#ffd84a','center');
-  for(let i=0;i<LV;i++)txt(LEVELS[i].sum+': '+LEVELS[i].res[(results[i]||1)-1],128,151+i*6,4,'#ffd84a','center');
+  for(let i=0;i<LV;i++)if(results[i])txt(LEVELS[i].sum+': '+LEVELS[i].res[(results[i]||1)-1],128,151+i*6,4,'#ffd84a','center');
   if(g<5)wrap('Tip: corré y saltá desde lo alto de la escalera para llegar arriba del todo.',200,4).forEach((l,i)=>txt(l,128,164+i*6,4,'#ff9bc8','center'));
   if(stateT>60&&(frame>>5)%2===0)txt(L.next,128,186,6,'#7ed957','center');
 }
