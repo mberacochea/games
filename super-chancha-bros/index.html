@@ -185,6 +185,8 @@ const SP={
   small:andresSet(S_HEAD,S_BODY,S_LEGS,PSHIRT),
   bigShirt:andresSet(B_HEAD,B_BODY,B_LEGS,PSHIRT),
   bigCoat:andresSet(B_HEAD,B_BODY,B_LEGS,PCOAT),
+  smallPro:andresSet(S_HEAD,S_BODY,S_LEGS,{...PBASE,c:'#ffd400',n:'#d8262b'}), // camiseta de Progreso
+  bigPro:andresSet(B_HEAD,B_BODY,B_LEGS,{...PBASE,c:'#ffd400',n:'#d8262b'}),
 };
 
 // Virus (procedurales): bolita con espículas, ojos de malo y patitas
@@ -222,6 +224,25 @@ VCOL.hanta={name:'HANTAVIRUS'};
 const HANTA=["","","","","..........v.v...","...pp......v....","..pmmp....vVv...","..mmmmmmmmmmm...",".mrmmmmmmmmmmm..",
   "nmmmmmmmmmmmmmm.",".mmmmmmmmmmmmmmt","..wmmmmmmmmmmm.t","...mmmmmmmmmmm.t","...mmmmmmmmmm.t."];
 const HPAL={m:'#8a7560',p:'#f2a0a8',r:'#e0202a',n:'#222',t:'#c89aa0',f:'#f2a0a8',v:'#7ed957',V:'#2f5a12',w:'#fff'};
+// hinchas de los otros cuadros (solo colores, sin escudos)
+const TEAMS={
+  fenix:   {A:'#7a3fb0',B:'#ffffff',C:'#ffffff',H:'#7a3fb0',h:'#ffffff',name:'FÉNIX'},
+  penarol: {A:'#ffd400',B:'#151515',C:'#151515',H:'#ffd400',h:'#151515',name:'PEÑAROL'},
+  nacional:{A:'#ffffff',B:'#f1f1f1',C:'#1d3f9a',H:'#1d3f9a',h:'#d8262b',name:'NACIONAL'},
+  rampla:  {A:'#1f8a3a',B:'#d8262b',C:'#ffffff',H:'#1f8a3a',h:'#d8262b',name:'RAMPLA'},
+};
+const HINCHA=["................",".......h........",".....HhHhHh.....","....HhHhHhHh....","....ssssssss....","....skksskks....",
+  "....swesswes....","....ssssssss....","....ssmmmmss....",".....ssssss.....","...ABABABABAB...","..sABABABABABs..","..sABABABABABs..",
+  "...ABABABABAB...","....CCCCCCCC....","....ss....ss...."];
+const ball=f=>mk(16,16,g=>{
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x+.5-8,y+.5-9);if(d<=6){g.fillStyle=d>5.2?'#333':'#fff';g.fillRect(x,y,1,1);}}
+  g.fillStyle='#111';for(let i=0;i<3;i++){const a=f*Math.PI/6+i*2.094;g.fillRect(Math.round(8+Math.cos(a)*3)-1,Math.round(9+Math.sin(a)*3)-1,2,2);}
+});
+for(const k in TEAMS){
+  const pal={...TEAMS[k],s:'#d9a07a',k:'#222',e:'#111',w:'#fff',m:'#7a1f1f'};
+  VCOL[k]={name:TEAMS[k].name};
+  VS[k]={walk:[pix([...HINCHA.slice(1),"...kkk....kkk..."],pal),pix([...HINCHA.slice(1),"....kkk..kkk...."],pal)],shell:[0,1,2,3].map(ball)};
+}
 VS.hanta={walk:[pix([...HANTA,"...ff....ff.....","...ff....ff....."],HPAL),pix([...HANTA,".....ff....ff...",".....ff....ff..."],HPAL)]};
 
 // Ítems
@@ -295,6 +316,11 @@ TILE_UG.G=mk(16,16,g=>{
   g.fillStyle='#7d93b0';g.fillRect(0,0,16,1);g.fillRect(0,0,1,16);g.fillRect(8,8,8,1);g.fillRect(8,8,1,8);
   g.fillStyle='#24324a';g.fillRect(15,0,1,16);g.fillRect(0,15,16,1);g.fillRect(7,0,1,8);g.fillRect(0,7,8,1);
 });
+const TILE_C={G:mk(16,16,g=>{ // pasto de cancha
+  g.fillStyle='#2f8f3a';g.fillRect(0,0,16,16);g.fillStyle='#3aa346';g.fillRect(0,0,8,16);
+  g.fillStyle='#24702d';g.fillRect(0,15,16,1);g.fillRect(3,6,1,1);g.fillRect(11,10,1,1);
+})};
+const BEH={zika:'walk',fenix:'walk',dengue:'hop',rampla:'hop',chik:'shell',penarol:'shell',hanta:'chase',nacional:'chase'};
 const isSolid=t=>t==='G'||t==='B'||t==='Q'||t==='U'||t==='S'||t==='T';
 
 // mosquito Aedes (procedural)
@@ -334,6 +360,11 @@ const LINES={
   chik:['¡Chugungunga o como se diga!','¡Ni sé pronunciarte, bo!','¡A la cápsida!'],
   kick:['¡MARACANAZO!','¡Golazo uruguayo!','¡Garra charrúa!'],
   massini:['¡MASHINIII!'],
+  fenix:['¡Volá, Fénix!','¡Andá a renacer a Capurro!'],
+  penarol:['¡Al piso, manya!','¡Pelota parada!'],
+  nacional:['¡Andá pal Parque Central, bolso!','¡Chau, tricolor!'],
+  rampla:['¡Volvé pal Cerro, picapiedra!','¡Piedra libre!'],
+  gol:['¡GOLAZO DE PROGRESO!','¡Al ángulo, bo!','¡Gol de La Teja!'],
   mila:['¡CON LOS VIÁTICOS!'],
   hanta:['¡Andá pa la jaula, colilargo!','¡Al bioterio, bo!','¡Ratón con virus, qué asco!'],
   vacuna:['¡Vacunado y con túnica! Apretá X, bo.'],
@@ -344,7 +375,7 @@ const LINES={
   brick:['¡Rompí la facultad, bo!','Esto lo paga el CDC.'],
 };
 const DEATH={zika:'¡Qué lo parió! Me agarró el Zika.',dengue:'Dengue. Paracetamol y cama, bo.',chik:'¡Chikungunya! Me duelen hasta las pestañas.',
-  hanta:'¡Hantavirus! Te dije que no toques los ratones.',pozo:'¡Me caí en un charco lleno de larvas!',tiempo:'¡Cerró Bedelía! Se venció el plazo.'};
+  hanta:'¡Hantavirus! Te dije que no toques los ratones.',fenix:'¡Me ganó un violeta! Qué vergüenza.',penarol:'¡Me pasó por arriba un manya!',nacional:'¡Me bailó un bolso!',rampla:'¡Me ganó un picapiedra!',pozo:'¡Me caí en un charco lleno de larvas!',tiempo:'¡Cerró Bedelía! Se venció el plazo.'};
 const GRADES=['Ayudante','Asistente','Profesor Adjunto','Profesor Agregado','Profesor Titular'];
 const GRADE_JOKE=[
   'Ayudante honorario. Te pagan en bizcochos y palmaditas en la espalda.',
@@ -353,7 +384,7 @@ const GRADE_JOKE=[
   'Agregado: te dejan usar la heladera del labo sin pedir permiso.',
   '¡TITULAR! Dedicación total, lugar en el estacionamiento y termo de regalo. ¡Salado!'];
 const TIPS=['Tip: el massini te agranda. ¡MASHINIII!','Tip: con la vacuna, tirá jeringas con X.','Tip: el alfajor da vida extra, obvio.',
-  'Tip: el repelente te hace invencible.','Tip: pateá la cápsida de la Chikungunya.','Tip: corriendo (X) saltás más lejos.','Tip: la milanesa napolitana sale con los viáticos.','Tip: el hantavirus te persigue. Saltalo.'];
+  'Tip: el repelente te hace invencible.','Tip: pateá la cápsida de la Chikungunya.','Tip: corriendo (X) saltás más lejos.','Tip: la milanesa napolitana sale con los viáticos.','Tip: el hantavirus te persigue. Saltalo.','Tip: pisá al de Peñarol y pateá la pelota.'];
 
 // ---------------------------------------------------------------- nivel
 const LH=15, POLE_TOP=48, POLE_BOT=192;
@@ -362,14 +393,24 @@ const LEVELS=[
   grab:['¡Grado 1! Algo es algo...','¡Grado 2! Vamo arriba.','¡Grado 3! ¡Adjunto, bo!','¡Grado 4! ¡Agregado, qué nivel!','¡GRADO 5! ¡TITULAR, PAPÁ!'],
   res:GRADES.map((g,i)=>'Grado '+(i+1)+' - '+g),jokes:GRADE_JOKE,
   winTitle:'¡TA DE MÁS, BO!',winSub:'Andrés Marcelo ganó el concurso:',where:'Facultad de Veterinaria - UdelaR',
-  cow:'¡MUUU! ¡Felicitaciones, profe!',warn:['Ojo con el ZIKA, el DENGUE','y la CHIKUNGUNYA.']},
+  cow:'¡MUUU! ¡Felicitaciones, profe!',next:'ENTER para bajar al subsuelo',sum:'Cargo',warn:['Ojo con el ZIKA, el DENGUE','y la CHIKUNGUNYA.']},
  {name:'SUBSUELO',num:'1-2',w:190,pole:179,fac:183,check:80,ug:true,ugEnd:160,banner:'PAPER',marks:['Bed.','Q3','Q2','Q1','NATURE'],
   grab:['Revista de Bedelía... algo es algo.','¡Q3! Vamo arriba.','¡Q2, bo!','¡Q1! ¡Qué nivel!','¡NATURE! ¡SALADO!'],
   res:['Revista de Bedelía','Revista Q3','Revista Q2','Revista Q1','NATURE'],
   jokes:['Te citó tu tía. Y porque le insististe.','Te citaron tres veces: dos fuiste vos.','El revisor 2 igual te odió, pero salió.',
     'Ahora te escriben revistas truchas todos los días.','¡Tapa de NATURE y entrevista en el informativo! ¡Salado!'],
   winTitle:'¡SALIÓ EL PAPER!',winSub:'Andrés Marcelo publicó los resultados en:',where:'Datos del bioterio - Fac. de Veterinaria',
-  cow:'¡MUUU! ¡Lo leí entero, profe!',warn:['Bajando al bioterio...','Ojo con el HANTAVIRUS.']},
+  cow:'¡MUUU! ¡Lo leí entero, profe!',next:'ENTER para ir a La Teja',sum:'Paper',warn:['Bajando al bioterio...','Ojo con el HANTAVIRUS.']},
+ {name:'LA TEJA',num:'1-3',w:182,pole:171,fac:175,check:85,ug:false,turf:true,stands:true,sede:true,banner:'SILLÓN',
+  marks:['Soc','Del','Dir','Vice','PRES'],
+  grab:['¡Socio! Con la cuota al día.','¡Delegado de tribuna!','¡Directivo! Tengo llave del vestuario.','¡Vice! ¡Casi, bo!','¡PRESIDENTE! ¡VAMO ARRIBA LA TEJA!'],
+  res:['Socio','Delegado de tribuna','Directivo','Vicepresidente','Presidente'],
+  jokes:['Socio con la cuota al día. Te dan el carnet y un lugar en la tribuna.','Delegado: organizás el bondi para ir de visitante.',
+    'Directivo: tenés llave del vestuario y del freezer de los chorizos.','Vicepresidente: salís en todas las fotos, pero no firmás nada. Casi, bo.',
+    '¡PRESIDENTE DE PROGRESO! La hinchada canta tu nombre en La Teja. ¡Vamo Progreso!'],
+  winTitle:'¡VAMO PROGRESO!',winSub:'Andrés Marcelo fue electo en el club:',where:'Club Atlético Progreso - La Teja',
+  cow:'¡VAMO ARRIBA LA TEJA!',next:'FIN. ENTER para jugar de nuevo',sum:'Club',
+  warn:['Ojo con los de FÉNIX, PEÑAROL,','NACIONAL y RAMPLA.']},
 ];
 let LV=0,LW=206,POLE_X,FAC_X,DOOR_X,SIGNS=[],DECOR={hills:[],clouds:[],bushes:[]};
 let G,contents,multiLeft,tubes,enemies,items,fx,popups,shots,bumps,freeMos;
@@ -380,11 +421,11 @@ const col=(x,h)=>{for(let k=0;k<h;k++)G[12-k][x]='S';};
 const up=(x,n)=>{for(let i=0;i<n;i++)col(x+i,i+1);};
 const down=(x,n)=>{for(let i=0;i<n;i++)col(x+i,n-i);};
 const E=(type,x,y=12)=>enemies.push({type,x:x*T+1,y:y*T+2,w:14,h:14,vx:0,vy:0,dir:-1,
-  speed:{dengue:.6,chik:.45,hanta:.8}[type]||.5,state:'walk',active:false,t:0,hop:(x*17)%100,shellV:0,onGround:false});
+  speed:{dengue:.6,chik:.45,hanta:.8,fenix:.55,rampla:.6,penarol:.45,nacional:.8}[type]||.5,state:'walk',active:false,t:0,hop:(x*17)%100,shellV:0,onGround:false});
 const MOS=list=>list.forEach(([x,y])=>freeMos.push({x:x*T,y:y*T,got:false,ph:x*.7}));
-function makeDecor(from){
+function makeDecor(from,hills=true){
   DECOR={hills:[],clouds:[],bushes:[]};
-  for(let x=from;x<LW;x+=48){DECOR.hills.push({x,big:true});DECOR.hills.push({x:x+17,big:false});}
+  if(hills)for(let x=from;x<LW;x+=48){DECOR.hills.push({x,big:true});DECOR.hills.push({x:x+17,big:false});}
   for(let x=from+6;x<LW;x+=19)DECOR.clouds.push({x:x+(x*7)%5,y:2+(x*13)%3,n:1+(x*3)%3});
   for(let x=from+11;x<LW-12;x+=23)DECOR.bushes.push({x,n:1+x%3});
 }
@@ -393,7 +434,7 @@ function buildLevel(){
   G=[...Array(LH)].map(()=>Array(LW).fill('.'));
   contents={};multiLeft={};tubes=[];enemies=[];items=[];fx=[];popups=[];shots=[];bumps={};freeMos=[];
   for(let x=0;x<LW;x++){G[13][x]='G';G[14][x]='G';}
-  if(LV===0)level1();else level2();
+  [level1,level2,level3][LV]();
   G[12][L.pole]='S'; // base del mástil
 }
 function level1(){
@@ -452,6 +493,25 @@ function level2(){ // el bioterio en el subsuelo de la Facultad
   MOS([[6,10],[7,10],[8,10],[25,9],[27,8],[29,7],[31,7],[33,8],[39,7],[40,7],[41,7],[42,7],[43,7],[58,9],[59,9],
     [77,6],[79,6],[83,3],[85,3],[87,3],[99,8],[100,8],[115,6],[116,6],[139,6],[141,6],[168,4],[171,2]]);
 }
+function level3(){ // La Teja: hay que llegar a presidente de Progreso
+  gap(52,53);gap(101,103);gap(131,132);
+  SIGNS=[{x:3,l:['BIENVENIDO A','LA TEJA']},{x:40,l:['¡VAMO','PROGRESO!']},{x:96,l:['PROHIBIDO','BOMBOS AJENOS']},
+    {x:150,l:['ASAMBLEA','DE SOCIOS >']},{x:168,l:['ELECCIONES','DEL CLUB >']}];
+  makeDecor(0,false);
+  s(12,9,'Q');s(17,9,'B');s(18,9,'Q','power');s(19,9,'B');s(20,9,'Q');s(18,5,'Q');
+  tube(26,2,'VAR','#ffd84a');tube(34,3,'DT','#ff5a3c');tube(44,4,'BOMBO','#ffd84a');
+  for(let x=58;x<=62;x++)s(x,9,'B');s(60,9,'B','mila');
+  for(let x=64;x<=70;x++)s(x,5,'B');s(67,5,'Q');s(72,9,'B','multi');
+  s(80,9,'B','star');s(86,9,'Q','power');s(90,9,'Q');s(90,5,'Q');s(94,9,'Q');s(98,8,'H','life');
+  up(110,4);down(116,4);up(126,4);col(130,4);down(133,4);
+  tube(140,2,'VAR','#ffd84a');for(let x=146;x<=149;x++)s(x,9,'B');s(148,9,'Q','power');tube(152,2,'DT','#ff5a3c');
+  up(157,8);col(165,8);
+  E('fenix',22);E('fenix',24);E('rampla',38);E('nacional',48);E('penarol',56);E('fenix',66,4);E('fenix',68,4);
+  E('rampla',76);E('nacional',84);E('penarol',92);E('fenix',96);E('nacional',106);E('rampla',121);E('fenix',123);
+  E('penarol',138);E('nacional',144);E('fenix',150);E('rampla',154);
+  MOS([[8,10],[9,10],[10,10],[30,8],[31,7],[32,8],[52,8],[53,7],[65,3],[67,3],[69,3],[101,8],[102,7],[103,8],
+    [114,7],[115,7],[130,6],[131,5],[132,5],[133,6],[160,4],[162,3],[166,3],[167,2]]);
+}
 const tile=(tx,ty)=>tx<0||tx>=LW?'S':ty<0||ty>=LH?'.':G[ty][tx];
 
 // ---------------------------------------------------------------- estado
@@ -475,7 +535,7 @@ function startLevel(){
   buildLevel();p=newPlayer();camX=Math.max(0,p.x-110);time=300;timeT=0;hurried=false;tempo=1;combo=0;
   state='play';stateT=0;flag=null;bubble=null;sayCD=0;
   musicPlaying=true;musStep=0;if(AC)musNext=AC.currentTime+.1;
-  say(LV?'¡Al bioterio! Ojo con los ratones, bo.':LINES.start[0],'p',120,true);
+  say([LINES.start[0],'¡Al bioterio! Ojo con los ratones, bo.','¡Vamo Progreso! Hoy me eligen presidente.'][LV],'p',120,true);
 }
 
 // ---------------------------------------------------------------- física
@@ -581,8 +641,8 @@ function updateEnemies(){
     if(e.state==='flip'){e.vy+=.3;e.y+=e.vy;e.x+=e.vx;if(e.y>VH+40)e.state='dead';continue;}
     if(e.state==='walk'){
       e.vx=e.dir*e.speed;
-      if(e.type==='dengue'&&e.onGround&&++e.hop>110){e.hop=0;e.vy=-4.5;} // el dengue es saltarín
-      if(e.type==='hanta'&&e.onGround&&++e.hop>60){e.hop=0;e.dir=p.x<e.x?-1:1;} // el hanta te persigue
+      if(BEH[e.type]==='hop'&&e.onGround&&++e.hop>110){e.hop=0;e.vy=-4.5;} // el dengue es saltarín
+      if(BEH[e.type]==='chase'&&e.onGround&&++e.hop>60){e.hop=0;e.dir=p.x<e.x?-1:1;} // el hanta te persigue
     }else{ // cápsida
       e.vx=e.dir*e.shellV;
       if(e.shellV===0&&++e.t>480){e.state='walk';e.t=0;e.dir=p.x<e.x?-1:1;}
@@ -605,14 +665,14 @@ function updateEnemies(){
     if(p.star>0){flipKill(e);score+=200;popup(e.x,e.y,200);continue;}
     if(e.state==='shell'&&e.shellV===0){
       e.dir=(p.x+p.w/2<e.x+e.w/2)?1:-1;e.shellV=4;e.x=e.dir>0?p.x+p.w:p.x-e.w;
-      p.kickGrace=12;if(p.vy>0)p.vy=-3;SFX.kick();score+=400;popup(e.x,e.y,400);maybeSay(LINES.kick,.5);continue;
+      p.kickGrace=12;if(p.vy>0)p.vy=-3;SFX.kick();score+=400;popup(e.x,e.y,400);maybeSay(e.type==='penarol'?LINES.gol:LINES.kick,.5);continue;
     }
     const stomp=p.vy>0&&(p.y+p.h-e.y)<10;
     if(stomp){
       p.vy=K.j?-6.5:-4;
       const pts=[100,200,400,500,800,1000,2000,4000,5000,8000][Math.min(combo,9)];combo++;
       score+=pts;popup(e.x,e.y-4,pts);SFX.stomp();
-      if(e.type==='chik'){e.state='shell';e.shellV=0;e.t=0;e.vx=0;}
+      if(BEH[e.type]==='shell'){e.state='shell';e.shellV=0;e.t=0;e.vx=0;}
       else{e.state='flat';e.t=30;}
       maybeSay(LINES[e.type],.35);
     }else if(p.kickGrace<=0&&p.inv<=0){hurtPlayer(e);if(p.dead)return;}
@@ -728,7 +788,7 @@ function update(){
   }
   else if(state==='flag')updateFlag();
   else if(state==='win'){if(stateT>60&&(pressed('s')||pressed('j'))){bubble=null;
-    if(LV===0){LV=1;checkpoint=false;carry={big:p.big,fire:p.fire};goCard();}
+    if(LV<LEVELS.length-1){LV++;checkpoint=false;carry={big:p.big,fire:p.fire};goCard();}
     else{LV=0;state='title';stateT=0;buildLevel();camX=0;}}}
   else if(state==='gameover'){if(stateT>60&&(pressed('s')||pressed('j'))){LV=0;state='title';stateT=0;buildLevel();camX=0;}}
   musicTick();
@@ -778,7 +838,39 @@ function drawTube(tb){
   ctx.fillStyle='#fff';ctx.fillRect(x+8,top+17,20,8);ctx.fillStyle='#2b5d7a';ctx.fillRect(x+8,top+17,20,1);
   txt(tb.label,x+18,top+19,tb.label.length>4?3:4,'#123','center',false);
 }
+function drawStands(cx){ // tribuna de Progreso, amarilla y roja
+  const top=13*T-84;
+  ctx.fillStyle='#4b5563';ctx.fillRect(cx,top,VW,84);
+  for(let x=Math.floor(cx/5)*5;x<cx+VW;x+=5)for(let r=0;r<7;r++){
+    if((x*7+r*13)%11<2)continue;
+    const j=Math.sin(frame*.25+x*.3+r)>.6?2:0,y=top+r*12;
+    ctx.fillStyle=(x/5+r)%2?'#ffd400':'#d8262b';ctx.fillRect(x+1,y+5-j,3,6);
+    ctx.fillStyle='#d9a07a';ctx.fillRect(x+1,y+2-j,3,3);
+  }
+  ctx.fillStyle='#e5e7eb';ctx.fillRect(cx,13*T-6,VW,1);
+  for(let c=Math.floor(cx/T/12)*12;c*T<cx+VW;c+=12){
+    const x=c*T+20;for(let i=0;i<48;i+=6){ctx.fillStyle=(i/6)%2?'#d8262b':'#ffd400';ctx.fillRect(x+i,top-12,6,12);}
+    txt('PROGRESO',x+24,top-8,4,'#111','center',false);
+  }
+}
+function drawSede(){ // sede del Club Atlético Progreso
+  const x=FAC_X,w=112,gy=13*T,top=gy-88,fx0=x+w/2,fy=top-30;
+  ctx.fillStyle='#777';ctx.fillRect(fx0,fy,1,24);
+  for(let i=0;i<18;i+=3){ctx.fillStyle=(i/3)%2?'#d8262b':'#ffd400';ctx.fillRect(fx0+1+i,fy,3,11);}
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(x-3,top-6,w+6,7);
+  for(let i=0;i<w;i+=8){ctx.fillStyle=(i/8)%2?'#d8262b':'#ffd400';ctx.fillRect(x+i,top+1,8,87);}
+  ctx.fillStyle='#111';ctx.fillRect(x+3,top+3,w-6,10);
+  txt('CLUB ATLÉTICO PROGRESO',x+w/2,top+6,4,'#ffd400','center',false);
+  const win=(wx,wy)=>{ctx.fillStyle='#3a2a1a';ctx.fillRect(wx-1,wy-1,14,16);ctx.fillStyle='#86c5e8';ctx.fillRect(wx,wy,12,14);};
+  for(let c=0;c<4;c++){win(x+10+c*26,top+20);if(c===0||c===3)win(x+10+c*26,top+46);}
+  const hx=x+62,hy=top+20; // hincha de Progreso en la ventana
+  ctx.fillStyle='#d9a07a';ctx.fillRect(hx+3,hy+5,6,6);ctx.fillStyle='#111';ctx.fillRect(hx+4,hy+7,1,1);ctx.fillRect(hx+7,hy+7,1,1);
+  for(let i=0;i<8;i+=2){ctx.fillStyle=(i/2)%2?'#d8262b':'#ffd400';ctx.fillRect(hx+2+i,hy+2,2,3);ctx.fillRect(hx+2+i,hy+11,2,3);}
+  const dx=x+w/2-10;ctx.fillStyle='#fff';ctx.fillRect(dx-2,gy-40,24,8);txt('SEDE',dx+10,gy-38,4,'#111','center',false);
+  ctx.fillStyle='#3b2416';ctx.fillRect(dx,gy-28,20,28);ctx.fillStyle='#ffd84a';ctx.fillRect(dx+15,gy-14,2,2);
+}
 function drawFacultad(){
+  if(LEVELS[LV].sede){drawSede();return;}
   const x=FAC_X,w=112,gy=13*T,top=gy-88;
   // bandera uruguaya
   const fx0=x+w/2,fy=top-44;
@@ -835,7 +927,7 @@ function drawPlayer(){
   if(p.hidden)return;
   if(p.inv>0&&(frame>>2)%2&&state==='play'&&!paused)return;
   let big=p.big;if(p.growT>0&&(p.growT>>2)%2)big=!big;
-  const set=big?(p.fire?SP.bigCoat:SP.bigShirt):SP.small;
+  const pro=LEVELS[LV].turf,set=big?(p.fire?SP.bigCoat:pro?SP.bigPro:SP.bigShirt):(pro?SP.smallPro:SP.small);
   let fr='stand';
   if(p.dead||(state==='flag'&&flag.phase<2)||!p.onGround)fr='jump';
   else if(Math.abs(p.vx)>.1)fr=['walk1','stand','walk2','stand'][Math.floor(p.anim)%4];
@@ -899,6 +991,7 @@ function drawWorld(){
   if(ugW>0){ctx.fillStyle='#10101c';ctx.fillRect(0,0,Math.min(VW,ugW),VH);}
   ctx.setTransform(SC,0,0,SC,-cx*SC,0);
   if(L.ug)drawUnderDecor(cx);
+  if(L.stands)drawStands(cx);
   const t0=Math.floor(cx/T)-6,t1=t0+VW/T+8,vis=o=>o.x>=t0&&o.x<=t1;
   DECOR.clouds.filter(vis).forEach(drawCloud);
   DECOR.hills.filter(vis).forEach(drawHill);
@@ -909,9 +1002,10 @@ function drawWorld(){
     const t=G[ty][tx];if(t==='.'||t==='H'||t==='T')continue;
     const k=tx+','+ty,off=bumps[k]?-Math.sin((10-bumps[k])/10*Math.PI)*5:0;
     const dark=L.ug&&tx<L.ugEnd;
-    const img=t==='Q'?TILE.Q[[0,0,0,1,2,1][(frame>>3)%6]]:(dark&&TILE_UG[t])||TILE[t];
+    const img=t==='Q'?TILE.Q[[0,0,0,1,2,1][(frame>>3)%6]]:(dark&&TILE_UG[t])||(L.turf&&TILE_C[t])||TILE[t];
     ctx.drawImage(img,tx*T,ty*T+off);
-    if(t==='G'&&ty===13&&!dark){ctx.fillStyle='#3e9e3e';ctx.fillRect(tx*T,ty*T,16,3);ctx.fillStyle='#2b7d36';ctx.fillRect(tx*T+2,ty*T+3,2,1);ctx.fillRect(tx*T+9,ty*T+3,3,1);}
+    if(L.turf&&t==='G'&&ty===13){ctx.fillStyle='#f4f4f4';ctx.fillRect(tx*T,ty*T+1,16,1);}
+    if(t==='G'&&ty===13&&!dark&&!L.turf){ctx.fillStyle='#3e9e3e';ctx.fillRect(tx*T,ty*T,16,3);ctx.fillStyle='#2b7d36';ctx.fillRect(tx*T+2,ty*T+3,2,1);ctx.fillRect(tx*T+9,ty*T+3,3,1);}
   }
   tubes.filter(vis).forEach(drawTube);
   if(t1>=L.pole-12){drawFacultad();drawPole();}
@@ -969,9 +1063,9 @@ function drawWin(){
   txt(L.where,128,96,5,'#9fd3ff','center');
   wrap(L.jokes[g-1],200,5).forEach((l,i)=>txt(l,128,110+i*8,5,'#fff','center'));
   txt('Mosquitos: '+totalMos+'   Puntos: '+score,128,143,5,'#ffd84a','center');
-  if(LV===1)txt('Cargo: '+LEVELS[0].res[(results[0]||1)-1]+' | Paper: '+r,128,153,4,'#ffd84a','center');
+  for(let i=0;i<LV;i++)txt(LEVELS[i].sum+': '+LEVELS[i].res[(results[i]||1)-1],128,151+i*6,4,'#ffd84a','center');
   if(g<5)wrap('Tip: corré y saltá desde lo alto de la escalera para llegar arriba del todo.',200,4).forEach((l,i)=>txt(l,128,164+i*6,4,'#ff9bc8','center'));
-  if(stateT>60&&(frame>>5)%2===0)txt(LV===0?'ENTER para bajar al subsuelo':'FIN. ENTER para jugar de nuevo',128,186,6,'#7ed957','center');
+  if(stateT>60&&(frame>>5)%2===0)txt(L.next,128,186,6,'#7ed957','center');
 }
 function draw(){
   ctx.setTransform(SC,0,0,SC,0,0);ctx.imageSmoothingEnabled=false;
