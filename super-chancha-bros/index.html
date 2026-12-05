@@ -639,8 +639,8 @@ function level4(){ // Coyote +30: el boliche, los planchas, la whiscola y la Bal
   for(let y=3;y<=12;y++)G[y][0]='B';          // pared
   gap(22,24);gap(50,52);gap(84,86);gap(122,135);
   for(let x=122;x<=135;x++)G[13][x]='R';      // pasarela sobre la piscina de whiscola
-  SIGNS=[{x:3,l:['BIENVENIDO A','COYOTE +30']},{x:18,l:['¡OJO! WHISCOLA','EN EL PISO']},{x:44,l:['PROHIBIDO ENTRAR','CON GORRITA']},
-    {x:78,l:['EL TEMPLO DE LO VIEJO,','LO CLÁSICO Y LO NUEVO']},{x:112,l:['¡CUIDADO!','BALLENA SUELTA']}];
+  SIGNS=[{x:3,l:['BIENVENIDO A','COYOTE +30']},{x:18,l:['¡OJO! WHISCOLA','EN EL PISO']},{x:42,l:['PROHIBIDO ENTRAR','CON GORRITA']},
+    {x:90,l:['EL TEMPLO DE LO VIEJO,','LO CLÁSICO Y LO NUEVO']},{x:112,l:['¡CUIDADO!','BALLENA SUELTA']}];
   DECOR={hills:[],clouds:[],bushes:[]};
   s(8,9,'Q','power');s(12,9,'Q');
   tube(14,2,'WHISCOLA','#6a3418');
@@ -666,7 +666,7 @@ const tile=(tx,ty)=>tx<0||tx>=LW?'S':ty<0||ty>=LH?'.':G[ty][tx];
 // ---------------------------------------------------------------- estado
 let carry={big:false,fire:false},results=[],titleSel=0;
 let p,camX=0,flag=null,combo=0,bubble=null,sayCD=0,frame=0;
-let state='title',stateT=0,score=0,coins=0,totalMos=0,lives=3,time=300,timeT=0,checkpoint=false,hurried=false,paused=false,deathCause='',tip='';
+let state='title',stateT=0,score=0,coins=0,totalMos=0,lives=3,time=300,timeT=0,checkpoint=false,hurried=false,paused=false,deathCause='',tip='',respawnInv=false;
 
 function say(text,who='p',t=110,force=false){if(!force&&sayCD>0)return;bubble={text,who,t};sayCD=t+40;}
 function maybeSay(arr,chance){if(Math.random()<chance)say(pick(arr));}
@@ -675,13 +675,13 @@ const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
 function newPlayer(){
   const sx=checkpoint?LEVELS[LV].check*T:3*T,h=carry.big?30:15;
-  return {x:sx,y:13*T-h,w:12,h,vx:0,vy:0,big:carry.big,fire:carry.fire,face:1,onGround:false,inv:0,star:0,anim:0,
+  return {x:sx,y:13*T-h,w:12,h,vx:0,vy:0,big:carry.big,fire:carry.fire,face:1,onGround:false,inv:respawnInv?300:0,star:0,anim:0, // 5 s invencible al reaparecer
     dead:false,growT:0,kickGrace:0,hidden:false,mila:0};
 }
-function newGame(lv=0){LV=lv;carry={big:false,fire:false};results=[];score=0;coins=0;totalMos=0;lives=3;checkpoint=false;goCard();}
+function newGame(lv=0){LV=lv;carry={big:false,fire:false};results=[];score=0;coins=0;totalMos=0;lives=3;checkpoint=false;respawnInv=false;goCard();}
 function goCard(){state='card';stateT=0;tip=pick(TIPS);musicPlaying=false;}
 function startLevel(){
-  buildLevel();p=newPlayer();camX=Math.max(0,p.x-110);time=300;timeT=0;hurried=false;tempo=1;combo=0;
+  buildLevel();p=newPlayer();respawnInv=false;camX=Math.max(0,p.x-110);time=300;timeT=0;hurried=false;tempo=1;combo=0;
   state='play';stateT=0;flag=null;bubble=null;sayCD=0;
   musicPlaying=true;musStep=0;if(AC)musNext=AC.currentTime+.1;
   say([LINES.start[0],'¡Al bioterio! Ojo con los ratones, bo.','¡Vamo Progreso! Hoy me eligen presidente.',
@@ -1022,7 +1022,7 @@ function update(){
     if(stateT===30&&deathCause!=='pozo'&&deathCause!=='whiscola')p.vy=-6;
     if(stateT>30){p.vy+=deathCause==='whiscola'?.03:.3;p.y+=p.vy;} // en la whiscola se hunde despacito
     updateFx();
-    if(stateT>200){lives--;if(lives<=0){state='gameover';stateT=0;}else goCard();}
+    if(stateT>200){lives--;if(lives<=0){state='gameover';stateT=0;}else{respawnInv=true;goCard();}}
   }
   else if(state==='flag')updateFlag();
   else if(state==='win'){if(stateT>60&&(pressed('s')||pressed('j'))){bubble=null;
