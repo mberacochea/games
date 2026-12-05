@@ -18,7 +18,7 @@ const TEXTOS = {
   // ------------------------------------------------------------ pantalla de título
   titulo: 'SimPeluquería',
   subtitulo: 'El simulador de pelos más uruguayo del mundo',
-  intro: 'Tenés un puestito de peluquería en la Feria de Tristán Narvaja. Comprá cosas, contratá peluqueros y llegá hasta Punta del Este.',
+  intro: 'Tenés un puestito de peluquería en la Feria de Tristán Narvaja. Para ganar: juntá $U 50.000, o llegá a Punta del Este y quedate con 5 estrellas 3 días seguidos.',
   girar: 'Girá el celu para jugar',
   pantallaCompleta: 'Pantalla completa',
   moneda: '$U',
@@ -156,8 +156,13 @@ const TEXTOS = {
     pelado:   { nombre: 'Señor pelado',       frases: ['Solo un retoque', '¿Me emparejás atrás?', 'Lo de siempre, maestro'] },
     perro:    { nombre: 'Perro de la rambla', frases: ['¡Guau!', '¡Guau guau! (quiere flequillo)', '(trae monedas de la playa)'] },
     hornero:  { nombre: 'Señora con nido',    frases: ['El pajarito se queda, ¿eh?', 'Es un hornero. Se llama Raúl.'] },
+    gato:     { nombre: 'Gato del barrio',    frases: ['Miau.', '(se lame la pata y espera)', 'Miau miau (quiere algo lindo)'] },
+    mulita:   { nombre: 'Tatú mulita',        frases: ['Salí de la cueva para esto', 'Soy mulita, no bolita, ¿eh?', 'Vengo de Rocha, campeón'] },
     famoso:   { nombre: 'El Tano Goleador',   frases: ['¿Me hacen algo para el Mundial?', '¡Hola, hola! Sí, soy yo.'] },
     rada:     { nombre: 'El Negro Rada',      frases: ['¡Buenas, buenas! ¿Hay lugar?', '¡Qué ritmo tiene este local!', 'Dejame lindo, que hoy toco'] },
+    oreiro:   { nombre: 'Natalia Oreiro',     frases: ['¡Hola! ¿Me dejan divina?', 'Tengo que filmar a las ocho', '¡Me encanta este lugar!'] },
+    cuqui:    { nombre: 'Cuqui Lacalle',      frases: ['Vengo de surfear, bo', '¿Me arreglás para la foto?', 'La tabla no la suelto, eh'] },
+    mujica:   { nombre: 'El Pepe Mujica',     frases: ['Lo de siempre, nomás', 'Vine en el fusca', 'No me cobres de más, eh'] },
   },
 
   // Lo que dicen al terminar el corte. {fracaso} = 'un brócoli', etc.
@@ -176,6 +181,11 @@ const TEXTOS = {
     sale: '¡Chau, gil!',
     nada: '¿Ni un peso? ¡Qué miseria!',
   },
+  dgi: {
+    entra: 'Buenas. DGI. ¿Los papeles al día?',
+    cobra: 'Son {plata}. Que tenga buen día.',
+    nada: '¿Ni un peso? Vuelvo el mes que viene.',
+  },
   pedo: {
     culpable: ['Perdón... el chivito', 'Fue el perro', 'Yo no fui, eh'],
     quejas: ['¡Qué baranda!', '¡Abran la ventana!', '¡Me muero, bo!', '¡Se me rizó el pelo!'],
@@ -190,7 +200,12 @@ const TEXTOS = {
     cerramos: '¡Cerramos! Hasta mañana.',
     famoso: '¡Llega El Tano Goleador! ¡Atendelo bien!',
     luz: '¡Se cortó la luz! Típico...',
-    rada: '¡Entró el Negro Rada! Si le cortás bien, deja $U 1000',
+    // {plata} = la propina que deja si le cortás bien
+    rada: '¡Entró el Negro Rada! Si le cortás bien, deja {plata}',
+    oreiro: '¡Llegó Natalia Oreiro! Si la dejás divina, deja {plata}',
+    cuqui: '¡Llegó Cuqui Lacalle con la tabla! Propina: {plata}',
+    mujica: '¡Llegó el Pepe Mujica en el fusca! Propina: {plata}',
+    dgi: '¡Llegó la DGI! Hoy pagás {plata} de impuestos',
     chorro: '¡Entró un chorro! ¡Cobrá la plata del piso, rápido!',
     chorroSeFue: 'El chorro se llevó {plata}',
     chorroNada: 'El chorro no encontró nada y se fue',
@@ -249,7 +264,14 @@ const TEXTOS = {
     ganaste: 'Ganaste',
     robaron: 'Te robó el chorro',
     sueldos: 'Sueldos',
+    impuestos: 'Impuestos (DGI)',
     tenes: 'Tenés',
+  },
+  // ------------------------------------------------------------ objetivo
+  // {meta} = plata a juntar, {plata} = lo que tenés, {lugar} = Punta del Este, {n} = días logrados, {dias} = días pedidos
+  objetivo: {
+    corto: 'Meta: {plata} de {meta} · o 5 estrellas en {lugar}: {n}/{dias} días',
+    largo: '<b>Para ganar:</b> juntá {meta} (tenés {plata}), o quedate con 5 estrellas en {lugar} {dias} días seguidos ({n}/{dias}).',
   },
   consejos: {
     sueldos: 'No te alcanzó para todos los sueldos. Tus peluqueros dijeron: "Ta, la próxima".',
@@ -273,6 +295,19 @@ const TEXTOS = {
     radaBien: 'El Negro Rada salió de {local} cantando y dejó $U 1000 de propina.',
     radaMal: 'El Negro Rada sale con {fracaso} en la cabeza. "Lo uso en el próximo show", dijo.',
     radaSeFue: 'El Negro Rada se cansó de esperar en {local} y se fue a tocar.',
+    // {propina} = la propina que dejó
+    oreiroBien: 'Natalia Oreiro salió de {local} divina y dejó {propina} de propina.',
+    oreiroMal: 'Natalia Oreiro sale con {fracaso} en la cabeza. "Es para una novela", explicó.',
+    oreiroSeFue: 'Natalia Oreiro se cansó de esperar en {local}. Tenía grabación.',
+    cuquiBien: 'Cuqui Lacalle salió de {local} listo para surfear y dejó {propina}.',
+    cuquiMal: 'Cuqui Lacalle sale con {fracaso} en la cabeza. "La ola me lo arregla", dijo.',
+    cuquiSeFue: 'Cuqui Lacalle se fue de {local} sin cortarse: "Había olas en La Paloma".',
+    mujicaBien: 'El Pepe Mujica se cortó en {local}, dejó {propina} y se fue en el fusca.',
+    mujicaMal: 'El Pepe Mujica sale con {fracaso} en la cabeza: "Lo importante es ser feliz".',
+    mujicaSeFue: 'El Pepe Mujica se cansó de esperar en {local} y volvió a la chacra.',
+    // {impuesto} = lo que cobró la DGI
+    dgi: 'La DGI pasó por {local} y se llevó {impuesto}. Nadie aplaudió.',
+    dgiNada: 'Inspector de la DGI visita {local} y no encuentra un peso. Volverá.',
     murga: 'La murga cantó una canción sobre {local}. Rima con "peine".',
     viento: 'Viento en la rambla: un señor voló dos cuadras con su peluca.',
     fracaso: 'Cliente sale con {fracaso} en la cabeza. "Me queda bien", declaró.',
@@ -285,6 +320,8 @@ const TEXTOS = {
   // ------------------------------------------------------------ final
   ganaste: {
     titulo: '¡Ganaste!',
+    porPlata: '¡Juntaste {meta}!',
+    porEstrellas: '¡{dias} días seguidos con 5 estrellas en {lugar}!',
     texto1: '{local} es la peluquería más famosa del Uruguay.',
     texto2: 'Y probablemente del universo. Los extraterrestres ya piden turno.',
     texto3: 'Podés seguir jugando todo lo que quieras.',

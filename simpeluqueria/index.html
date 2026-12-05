@@ -62,6 +62,7 @@
   #mute{position:absolute;right:.3em;top:.15em;z-index:5;width:2.3em;height:2.3em;border:none;background:none;padding:0;cursor:pointer}
   #mute img,#fs img{width:100%;height:100%}
   #fs{position:absolute;right:2.75em;top:.15em;z-index:5;width:2.3em;height:2.3em;border:none;background:none;padding:0;cursor:pointer}
+  #ver{position:absolute;left:.4em;bottom:.15em;z-index:5;font-family:"Jersey 10",monospace;font-size:.8em;color:#fff;opacity:.7;pointer-events:none;text-shadow:.1em .1em 0 #000}
   #rot{display:none;position:fixed;inset:0;z-index:9;background:#16207a;color:#fff;font:32px "Jersey 10",monospace;flex-direction:column;gap:20px;align-items:center;justify-content:center;text-align:center;padding:20px}
   #rot .btn{font-size:26px;padding:.2em .8em}
   @media (orientation:portrait) and (max-width:820px){#rot{display:flex}}
@@ -74,10 +75,11 @@
   <div id="ui"></div>
   <button id="mute" aria-label="Sonido"><img id="muteImg" alt=""></button>
   <button id="fs" hidden><img id="fsImg" alt=""></button>
+  <div id="ver"></div>
 </div>
 <div id="rot"><span id="rotTxt"></span><button id="rotFs" class="btn go" hidden></button></div>
 <!-- Todos los textos del juego están en textos.js -->
-<script src="textos.js?v=20261205132555"></script>
+<script src="textos.js?v=20261205150609"></script>
 <script>
 'use strict';
 // =====================================================================
@@ -200,23 +202,38 @@ const CT=[
   {id:'pelado',shirt:'#95a5a6',hair:'none',prefs:[],w:.7},
   {id:'perro',dog:1,skin:'#c58b4f',hairCol:'#6b3f1f',prefs:[],w:.6},
   {id:'hornero',shirt:'#16a085',hair:'nest',hairCol:'#8a5a2b',bird:1,prefs:['glam','clasico'],w:.6},
+  {id:'gato',cat:1,skin:'#e8963a',hairCol:'#c86a20',prefs:['glam','futurista'],w:.55},
+  {id:'mulita',mulita:1,skin:'#ecc4a4',shell:'#9a8462',hairCol:'#5a4a3a',prefs:['rapado','clasico'],w:.5},
 ];
-const FAMOSO={id:'famoso',shirt:'#6cb4ee',num:10,hair:'mess',hairCol:'#1a1a1a',team:['#6cb4ee','#ffffff','#ffd400'],prefs:['fiesta','glam'],famoso:1};
-const RADA={id:'rada',shirt:'#f39c12',shirt2:'#e84393',hair:'afro',hairCol:'#3a3a3a',skin:'#6b4226',sun:1,prefs:['fiesta','glam'],rada:1};
-const CT_BY={famoso:FAMOSO,rada:RADA}; CT.forEach(c=>CT_BY[c.id]=c);
+// Visitas especiales (VIP): esperan el doble. mult = multiplica el precio del corte. tip = propina si el corte sale bien.
+const VIPS=[
+  {id:'famoso',shirt:'#6cb4ee',num:10,hair:'mess',hairCol:'#1a1a1a',team:['#6cb4ee','#ffffff','#ffd400'],prefs:['fiesta','glam'],mult:5},
+  {id:'rada',shirt:'#f39c12',shirt2:'#e84393',hair:'afro',hairCol:'#3a3a3a',skin:'#6b4226',sun:1,prefs:['fiesta','glam'],tip:1000},
+  {id:'oreiro',shirt:'#e84393',hair:'glam',hairCol:'#f0c850',hairCols:['#f5d76e','#ffe9a0'],skin:'#f1c7a5',prefs:['glam','fiesta'],tip:1500},
+  {id:'cuqui',shirt:'#1d3a6e',hair:'clasico',hairCol:'#6b4a2a',skin:'#f1c7a5',acc:'tabla',prefs:['clasico','glam'],tip:1200},
+  {id:'mujica',shirt:'#6b5a48',hair:'costados',hairCol:'#e8e8e8',bigote:1,bigoteCol:'#e8e8e8',skin:'#e0a982',prefs:['clasico','rapado'],tip:1000},
+].map(v=>Object.assign(v,{vip:1}));
+const CT_BY={}; CT.forEach(c=>CT_BY[c.id]=c); VIPS.forEach(c=>CT_BY[c.id]=c);
 // El chorro no es cliente: entra, junta la plata que quedó sin cobrar y se va.
 const CHORRO={shirt:'#2a2a2a',shirt2:'#e8e8e8',hat:'gorra',hatCol:'#1a1a1a',sun:1,hair:'mess',hairCol:'#1a1a1a',skin:'#e0a982',pants:'#2c3e50',seed:66,acc:'bolsa',mood:1};
+// El inspector de la DGI tampoco es cliente: entra, cobra los impuestos del día y se va.
+const INSPECTOR={shirt:'#4a5568',pants:'#2d3748',hair:'clasico',hairCol:'#3a3a3a',glasses:1,skin:'#f1c7a5',seed:77,acc:'valija',mood:1};
+const TAX=500;
+// Objetivo: juntar GOAL_MONEY, o tener 5 estrellas en Punta del Este GOAL_DAYS días seguidos (al cerrar).
+const GOAL_MONEY=50000, GOAL_DAYS=3, STAR5=4.95;
 for(const id in CT_BY){const t=TX.clientes[id]||{};CT_BY[id].n=t.nombre||id;CT_BY[id].lines=t.frases||['...'];}
 const RES_LINES=[TX.resultados.mal,TX.resultados.bien,TX.resultados.tremendo];
 
 // ---------------------------------------------------------------- guardado
 const SAVE='simpeluqueria-v1';
-function newGame(){return{money:300,stars:1,day:1,loc:0,items:[],staff:[],won:false,tut:0};}
+// lastEv: último día con un evento. streak5: días seguidos con 5 estrellas en Punta. won: 'plata' | 'estrellas' | false.
+function newGame(){return{money:300,stars:1,day:1,loc:0,items:[],staff:[],won:false,tut:0,lastEv:0,streak5:0};}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}}
 function load(){
   try{const g=JSON.parse(localStorage.getItem(SAVE));
     if(g&&typeof g.money==='number'&&Array.isArray(g.items)){
       g.items=g.items.filter(id=>ITEM[id]); g.staff=(g.staff||[]).filter(id=>STAFF_BY[id]);
+      if(g.won===true)g.won=false;   // partidas viejas: el objetivo cambió
       return Object.assign(newGame(),g);}
   }catch(e){}
   return null;
@@ -541,7 +558,7 @@ function buildIcons(){
 // ---------------------------------------------------------------- personajes (sprites armados con pixeles)
 // Los personajes se arman con pixeles y se guardan en SPR (caché) según cómo se ven, la pose y el cuadro de animación.
 const SPR=new Map();
-function charKey(p,pose,fr){return [p.dog?1:0,p.pulpo?1:0,p.robo?1:0,p.skin,p.shirt,p.shirt2,p.pants,p.hair,p.hairCol,p.hairCols&&p.hairCols.join(','),p.hat,p.hatCol,
+function charKey(p,pose,fr){return [p.dog?1:0,p.cat?1:0,p.mulita?1:0,p.shell,p.pulpo?1:0,p.robo?1:0,p.skin,p.shirt,p.shirt2,p.pants,p.hair,p.hairCol,p.hairCols&&p.hairCols.join(','),p.hat,p.hatCol,
   p.glasses?1:0,p.bigote?1:0,p.bigoteCol,p.sun?1:0,p.paint?1:0,p.ant?1:0,p.bird?1:0,p.small?1:0,p.apron?1:0,p.chain?1:0,p.acc,p.num,p.seed,p.mood||0,pose,fr].join('|');}
 function charSpr(p,pose,fr=0){
   const k=charKey(p,pose,fr);let s=SPR.get(k);
@@ -552,7 +569,7 @@ function charSpr(p,pose,fr=0){
 function headSpr(p){
   const k='H|'+charKey(p,'h',0);let s=SPR.get(k);
   if(!s){s=sprite(56,68,28,42,()=>{
-    if(p.dog){blob(0,22,13,10,p.skin);}
+    if(p.dog||p.cat||p.mulita){blob(0,22,13,10,p.shell||p.skin);}
     else if(!p.pulpo&&!p.robo){const sh=p.shirt||'#888888';blob(0,23,16,9,sh,undefined,undefined,false);if(p.shirt2)for(let x=-12;x<13;x+=6)rect(x,15,2,10,p.shirt2);rect(-3,10,6,5,shade(p.skin||'#f1c7a5',-.15));}
     if(p.pulpo){g.translate(0,34);drawPulpo(p,0);g.translate(0,-34);}
     else if(p.robo){g.translate(0,46);drawRobo(p,0);g.translate(0,-46);}
@@ -565,6 +582,8 @@ const digit3x5={'1':['010','110','010','010','111'],'0':['111','101','101','101'
 // fr: cuadro de animación (0/1 al caminar, 2 = parpadeo).
 function drawBody(p,pose,fr){
   if(p.dog)return drawDog(p,pose,fr);
+  if(p.cat)return drawCat(p,pose,fr);
+  if(p.mulita)return drawMulita(p,pose,fr);
   if(p.pulpo)return drawPulpo(p,fr);
   if(p.robo)return drawRobo(p,fr);
   const sm=!!p.small, sit=pose==='sit', walk=pose==='walk';
@@ -592,6 +611,8 @@ function drawBody(p,pose,fr){
   if(p.acc==='bolsa'){blob(-hw-7,tb-6,5.5,6.5,'#b8a070',undefined,undefined,false);rect(-hw-9,tb-14,4,2,'#8a7a50');
     for(const [xx,yy] of [[0,0],[1,0],[-1,1],[0,2],[1,3],[-1,4],[0,4],[0,-1],[0,5]])dot(-hw-7+xx,tb-8+yy,'#5a4a2a');}
   if(p.acc==='mate'){blob(hw+5,tb-5,3,3.5,'#8a5a2b',undefined,undefined,false);rect(hw+3,tb-9,5,1,'#3a7d2a');line(hw+6,tb-9,hw+8,tb-15,'#c0c0c0');}
+  if(p.acc==='tabla'){blob(hw+8,tb-16,4,15,'#ffd84a',undefined,undefined,false);rect(hw+7,tb-29,2,27,'#2e86de');}
+  if(p.acc==='valija'){rect(hw+1,tb-5,10,8,'#5a3a20');rect(hw+1,tb-5,10,1,'#7a5a38');rect(hw+4,tb-7,4,2,'#3a2410');rect(hw+5,tb-2,2,1,'#c8a040');}
   // cabeza
   const hr=sm?9:10, hy=Math.round(tt-hr+1);
   g.translate(0,hy);drawHead(p,fr);g.translate(0,-hy);
@@ -599,6 +620,8 @@ function drawBody(p,pose,fr){
 // Cabeza: pelo de atrás, orejas, cara, pelo de adelante, sombrero y extras (pájaro, antenas).
 function drawHead(p,fr){
   if(p.dog)return drawDogHead(p,fr);
+  if(p.cat)return drawCatHead(p,fr);
+  if(p.mulita)return drawMulitaHead(p,fr);
   const sk=p.skin||'#f1c7a5';
   hair(p,false);
   rect(-12,-2,3,5,shade(sk,-.15));rect(9,-2,3,5,shade(sk,-.15));
@@ -654,6 +677,9 @@ function hair(p,front){
   case 'none':
     if(!front)return;
     rect(-5,-8,3,1,shade(sk,.45));dot(-6,-7,shade(sk,.45));break;
+  case 'costados':   // pelado arriba, canas a los costados
+    if(!front)return;
+    rect(-11,-6,3,8,c);rect(8,-6,3,8,c);rect(-9,-8,2,2,c);rect(7,-8,2,2,c);rect(-5,-8,3,1,shade(sk,.45));break;
   case 'nest':
     if(!front)return;
     blob(0,-9,12,5,'#8a5a2b',undefined,undefined,false);for(let i=0;i<6;i++)line(-9+i*3.5,-12+(i%2)*2,-6+i*3.5,-7,'#5e3a18');dot(-4,-11,'#c08850');dot(5,-10,'#c08850');break;
@@ -723,6 +749,59 @@ function drawDogHead(p,fr){
   else{rect(-5,-4,2,2,OLC);rect(3,-4,2,2,OLC);}
   if(m===0||m===3)rect(-1,7,3,3,'#ff7a9a');
   if(m===2){line(-7,-7,-4,-5,OLC);line(6,-7,3,-5,OLC);}
+  hair(p,true);
+}
+// Ojos y boca de los animales según el ánimo (como face(), pero más simple).
+function animalFace(m,fr,eye){
+  if(m>=3){rect(-6,-5,4,4,'#ffffff');rect(2,-5,4,4,'#ffffff');rect(-5,-4,2,2,OLC);rect(3,-4,2,2,OLC);}
+  else if(fr===2){rect(-5,-3,3,1,OLC);rect(3,-3,3,1,OLC);}
+  else if(eye){rect(-6,-4,3,3,eye);rect(3,-4,3,3,eye);rect(-5,-4,1,3,OLC);rect(4,-4,1,3,OLC);}
+  else{rect(-5,-4,2,2,OLC);rect(3,-4,2,2,OLC);}
+  if(m===2){line(-7,-7,-4,-5,OLC);line(6,-7,3,-5,OLC);}
+}
+function drawCat(p,pose,fr){
+  const bob=pose==='walk'&&fr?-1:0, sk=p.skin, dk=shade(sk,-.3), wh='#f4f0e8';
+  g.translate(0,bob);
+  line(7,-3,12,-8,sk,2);line(12,-8,12,-18,sk,2);line(11,-18,9,-21,dk,2);
+  blob(0,-11,8,10.5,sk);ell(0,-8,3.5,6,wh);
+  for(const y of [-17,-13]){rect(-7,y,3,1,dk);rect(5,y,3,1,dk);}
+  rect(-6,-6,4,6,sk);rect(2,-6,4,6,sk);rect(-6,-1,4,1,wh);rect(2,-1,4,1,wh);
+  g.translate(0,-28);drawCatHead(p,fr);g.translate(0,28-bob);
+}
+function drawCatHead(p,fr){
+  const sk=p.skin, m=p.mood||0, dk=shade(sk,-.3);
+  hair(p,false);
+  poly([[-10,-3],[-9,-16],[-2,-8]],dk);poly([[10,-3],[9,-16],[2,-8]],dk);
+  poly([[-8,-5],[-8,-12],[-4,-8]],'#ff9ab0');poly([[8,-5],[8,-12],[4,-8]],'#ff9ab0');
+  ell(0,0,9.5,9,dk);ell(-.5,-.5,8.5,8,sk);
+  ell(0,4,4.5,3,'#f4f0e8');
+  animalFace(m,fr,'#a8d040');
+  rect(-1,2,2,1,'#ff7a9a');
+  if(m===3){rect(-2,4,4,3,OLC);rect(-1,5,2,2,'#c84050');}
+  else if(m===2||m===4){rect(-2,5,4,1,OLC);}
+  else{dot(-2,4,OLC);dot(1,4,OLC);rect(-1,5,2,1,OLC);}
+  line(-4,3,-11,1,'#5a3a20');line(-4,4,-11,6,'#5a3a20');line(4,3,11,1,'#5a3a20');line(4,4,11,6,'#5a3a20');
+  hair(p,true);
+}
+// Tatú mulita: caparazón con bandas, orejas largas y hocico largo.
+function drawMulita(p,pose,fr){
+  const bob=pose==='walk'&&fr?-1:0, sk=p.skin, sh=p.shell||'#9a8462';
+  g.translate(0,bob);
+  poly([[6,-5],[15,-1],[6,-2]],sh);
+  blob(0,-11,9,11,sh);
+  for(let y=-19;y<=-4;y+=3){rect(-8,y,4,1,shade(sh,-.3));rect(5,y,4,1,shade(sh,-.3));}
+  ell(0,-10,4.5,8,sk);
+  rect(-6,-6,4,6,sk);rect(2,-6,4,6,sk);for(const x of [-6,-4,2,4])dot(x,0,OLC);
+  g.translate(0,-28);drawMulitaHead(p,fr);g.translate(0,28-bob);
+}
+function drawMulitaHead(p,fr){
+  const sk=p.skin, sh=p.shell||'#9a8462', m=p.mood||0;
+  hair(p,false);
+  blob(-5,-12,2.5,7,sk,undefined,undefined,false);blob(5,-12,2.5,7,sk,undefined,undefined,false);
+  ell(0,0,9,8.5,shade(sh,-.25));ell(-.5,-.5,8,7.5,sh);
+  ell(0,6,4,7,shade(sk,-.2));ell(-.3,5.5,3.2,6.2,sk);rect(-1,11,2,1,OLC);
+  animalFace(m,fr);
+  if(m===3||m===4)rect(-1,8,2,2,OLC);
   hair(p,true);
 }
 function drawPulpo(p,fr){
@@ -868,18 +947,20 @@ function makeChairs(){
   while(ops.length<n)ops.push(null);
   return ops.map((op,i)=>({i,op,staff:op&&op!=='you'?STAFF_BY[op]:null,client:null,prog:0,away:0,talk:null,x:chairX(i,n)}));
 }
-// Arranca un día: sillas (la tuya + peluqueros), banco vacío, un evento sorpresa posible desde el día 2.
-// Desgracias: desde el día 2, cada una con 10% por día (luz, chorro, pedo). Como mucho una por día,
-// y más tarde que el evento sorpresa para que no se pisen.
+// Arranca un día: sillas (la tuya + peluqueros), banco vacío y, desde el día 2, a lo sumo UN evento (bueno o malo).
+// Si ayer no pasó nada, hoy pasa algo seguro: así hay por lo menos un evento cada 2 días.
 function startDay(){
-  const L=LOCS[G.loc], P=pts();
-  const eventAt=(G.day>=2&&Math.random()<.75)?R(.2,.6)*80:-1;
-  const r=Math.random(), mala=G.day<2?null:r<.10?'luz':r<.20?'chorro':r<.30?'pedo':null;
-  D={t:0,dur:80,clients:[],coins:[],piles:{},spawnT:1.5,closed:false,endT:0,
+  const L=LOCS[G.loc], P=pts(), dur=80;
+  let ev=null;
+  if(G.day>=2&&(G.day-G.lastEv>=2||Math.random()<.5)){
+    const id=pickEvent(), bad=MALAS.includes(id);
+    ev={id,bad,at:(bad?R(.25,.75):R(.2,.6))*dur};
+  }
+  D={t:0,dur,clients:[],coins:[],piles:{},spawnT:1.5,closed:false,endT:0,
     chairs:makeChairs(),bench:new Array(L.bench).fill(null),
-    stats:{served:0,angry:0,olor:0,earned:0,robbed:0,great:0,fail:0,failName:'',req:{},ev:null,mala:null,famoso:null,rada:null,hamster:null},
-    eventAt, evDone:false, mala, malaAt:mala?(eventAt>0?R(.68,.85):R(.25,.85))*80:-1,
-    dark:0,gas:0,thief:null,wind:false,hamster:null,vip:null,dirtyT:0,P,dom:domStyle(P)};
+    stats:{served:0,angry:0,olor:0,earned:0,robbed:0,tax:0,great:0,fail:0,failName:'',req:{},ev:null,mala:null,vipId:null,vip:null,hamster:null},
+    ev, evDone:false,
+    dark:0,gas:0,thief:null,dgi:null,wind:false,hamster:null,vip:null,dirtyT:0,P,dom:domStyle(P)};
   SK.forEach(k=>D.stats.req[k]=0);
   mini=null;selected=null;parts.length=0;floats.length=0;toasts.length=0;
   phase='day';hideUI();
@@ -898,11 +979,12 @@ function spawnClient(typeId,force){
   const req=force||pickReq(ty);
   const c={ty,type:ty.id,n:ty.n,skin:ty.skin||(ty.dog?'#c58b4f':pick(SKINS)),shirt:ty.shirt,shirt2:ty.shirt2,num:ty.num,
     hair:ty.hair||pick(['mess','mess','afro','flequi']),hairCol:ty.hairCol||pick(HAIRC),hat:ty.hat,hatCol:ty.id==='botija'?pick(['#e74c3c','#2e86de','#ffd84a']):null,
-    glasses:ty.glasses,bigote:ty.bigote,sun:ty.sun,paint:ty.paint,ant:ty.ant,bird:ty.bird,dog:ty.dog,small:ty.small,acc:ty.acc,team:ty.team,famoso:ty.famoso,rada:ty.rada,
+    glasses:ty.glasses,bigote:ty.bigote,bigoteCol:ty.bigoteCol,sun:ty.sun,paint:ty.paint,ant:ty.ant,bird:ty.bird,dog:ty.dog,cat:ty.cat,mulita:ty.mulita,shell:ty.shell,
+    small:ty.small,acc:ty.acc,team:ty.team,hairCols:ty.hairCols,vip:ty.vip,
     pants:pick(['#34495e','#2c3e50','#5d4e75','#3d5a80']),seed:RI(1,99999),
     req,x:DOOR_X,y:FLOOR_Y,seat,state:'enter',pat:1,mood:0,say:pick(ty.lines),sayT:3,chair:null,t:R(0,10)};
   if(D.wind&&!c.dog&&c.hair!=='none')c.hair='mess';
-  c.patMax=(ty.famoso||ty.rada?55:26)*(has('mate')?1.25:1)*(has('pecera')?1.15:1)*(has('bola')?1.1:1)*(D.wind?.85:1);
+  c.patMax=(ty.vip?55:26)*(has('mate')?1.25:1)*(has('pecera')?1.15:1)*(has('bola')?1.1:1)*(D.wind?.85:1);
   D.bench[seat]=c;D.clients.push(c);D.stats.req[req]++;
   SFX.bell();
   return c;
@@ -916,8 +998,7 @@ function leaveBench(c,angry,loss=.15){
   if(selected===c)selected=null;
   if(ptr.drag===c)ptr.drag=null;
   if(angry){c.angry=true;c.mood=2;c.say=pick(TX.enojados);c.sayT=2.5;addStars(-loss,c.x,BENCH_Y-45);D.stats.angry++;SFX.angry();
-    if(c.famoso)D.stats.famoso='miss';
-    if(c.rada)D.stats.rada='miss';}
+    if(c.vip)D.stats.vip='miss';}
   else{c.mood=1;c.say=TX.seVanAlCerrar;c.sayT=2;}
 }
 function addStars(v,x,y){G.stars=clamp(G.stars+v,.5,5);if(x!=null)float(x,y,v>0?'+':'-',v>0?'#ffd84a':'#ff7a7a',11,true);}
@@ -948,21 +1029,22 @@ function settle(ch,c,res,mult=1){
   const L=LOCS[G.loc];
   let v=PRICE[c.req]*L.mult*[.3,1,1.5][res.tier]*mult;
   if(res.tier===2)v+=R(10,40)*L.mult*(has('parrilla')?1.6:1);
-  if(c.famoso)v*=5; if(D.wind)v*=1.3;
+  if(c.ty.mult)v*=c.ty.mult; if(D.wind)v*=1.3;
   v=Math.max(5,Math.round(v/5)*5);
   D.coins.push({x:ch.x,y:112,v,t:0});
-  addStars((c.famoso||c.rada)&&res.tier>0?.3:[-.05,.04,.1][res.tier],ch.x+15,130);
-  if(c.rada){D.stats.rada=res.tier>0?'ok':'fail';
-    if(res.tier>0){D.coins.push({x:ch.x+24,y:96,v:1000,t:0});for(let i=0;i<16;i++)spark(ch.x+24,100);}}
+  addStars(c.vip&&res.tier>0?.3:[-.05,.04,.1][res.tier],ch.x+15,130);
+  if(c.vip){D.stats.vip=res.tier>0?'ok':'fail';
+    if(res.tier>0&&c.ty.tip){D.coins.push({x:ch.x+24,y:96,v:c.ty.tip,t:0});for(let i=0;i<16;i++)spark(ch.x+24,100);}}
   const pl=D.piles[ch.i]||{lvl:0};pl.lvl=Math.min(3,pl.lvl+1);pl.col=c.hairCol;pl.x=ch.x-4;D.piles[ch.i]=pl;
   D.stats.served++;
   if(res.tier===2)D.stats.great++;
   if(res.tier===0){D.stats.fail++;D.stats.failName=FAILN[res.style];}
-  if(c.famoso)D.stats.famoso=res.tier>0?'ok':'fail';
   c.say=F(pick(RES_LINES[res.tier]),{fracaso:FAILN[res.style]||''});c.sayT=2.6;
   if(res.tier===2){SFX.tada();for(let i=0;i<14;i++)spark(ch.x,150);}else if(res.tier===1)SFX.ok();else SFX.fail();
   ch.client=null;ch.prog=0;c.chair=null;c.state='leave';c.x=ch.x;c.y=FLOOR_Y+3;
 }
+// Segundos que tarda un peluquero de velocidad 1 en hacer un corte (más grande = más lento).
+const CUT_TIME=8.75*1.25;
 function skillFor(St,st){let s=St.skill;if(St.fav===st)s+=.3;return Math.min(1,s);}
 // Calidad del corte de un peluquero: su habilidad + puntos de estilo del local + un poco de azar.
 function finishStaff(ch){
@@ -1059,12 +1141,14 @@ function update(dt){
   if(phase!=='day')return;
   if(mini){updMini(dt);return;}
   D.t+=dt;
-  if(D.eventAt>0&&!D.evDone&&D.t>=D.eventAt&&!D.closed)trigger(pickEvent());
-  if(D.mala&&D.t>=D.malaAt&&!D.closed)desgracia();
+  if(D.ev&&!D.evDone&&D.t>=D.ev.at&&!D.closed){
+    if(D.ev.bad?desgracia(D.ev.id):trigger(D.ev.id)){D.evDone=true;G.lastEv=G.day;}
+  }
   if(D.vip&&!D.closed&&D.bench.includes(null)){const c=spawnClient(D.vip);D.vip=null;if(c)for(let i=0;i<10;i++)spark(c.x,150);}
   if(D.dark>0){D.dark-=dt;if(D.dark<=0)toast(TX.carteles.volvioLuz);}
   if(D.gas>0)D.gas-=dt;
   if(D.thief)updThief(dt);
+  if(D.dgi)updDgi(dt);
   if(D.hamster){const h=D.hamster;h.t-=dt;
     if(h.t<=0){if(moveTo(h,-20,FLOOR_Y+10,130,dt)){D.hamster=null;D.stats.hamster='escaped';}}
     else{h.x+=h.vx*dt;h.y+=h.vy*dt;if(h.x<55||h.x>465)h.vx*=-1;if(h.y<FLOOR_Y+4||h.y>FLOOR_Y+25)h.vy*=-1;if(Math.random()<dt*1.5)h.vx*=-1;h.x=clamp(h.x,55,465);h.y=clamp(h.y,FLOOR_Y+4,FLOOR_Y+25);}}
@@ -1090,7 +1174,7 @@ function update(dt){
     const St=ch.staff;
     let sp=St.speed*(has('secador')?1.25:1)*(D.dark>0?.4:1);
     if(St.id==='ramirez'&&c.req==='rapado')sp*=2;
-    ch.prog+=dt*sp/8.75;   // 8.75 s = duración de un corte con velocidad 1 (más grande = más lento)
+    ch.prog+=dt*sp/CUT_TIME;
     if(Math.random()<dt*10)parts.push({x:ch.x+R(-7,7),y:150+R(-5,5),vx:R(-15,15),vy:R(-10,10),g:110,life:1.6,col:c.hairCol,kind:'hair',floor:FLOOR_Y+5});
     if(Math.random()<dt*2.5)SFX.snip(.05);
     if(!ch.talk&&!D.chairs.some(o=>o.talk)&&Math.random()<dt*.12)ch.talk={s:pick(St.talk),t:2.4};
@@ -1119,28 +1203,36 @@ function update(dt){
     ptr.drag=null;selected=null;
     for(const ch of D.chairs)if(ch.client&&ch.op!=='you')finishStaff(ch);
   }
-  if(D.closed&&D.clients.length===0&&!D.thief){D.endT+=dt;if(D.endT>1.3){D.coins.slice().forEach(collect);endDay();}}
+  if(D.closed&&D.clients.length===0&&!D.thief&&!D.dgi){D.endT+=dt;if(D.endT>1.3){D.coins.slice().forEach(collect);endDay();}}
 }
 function collect(k){if(k.got)return;k.got=true;G.money+=k.v;D.stats.earned+=k.v;float(k.x,k.y,'+'+fmt(k.v),'#ffd84a',9);SFX.coin();}
-// Eventos sorpresa (buenos o raros). El Negro Rada sale la mitad de seguido que los demás.
-function pickEvent(){const ev=['famoso','famoso','murga','murga','hamster','hamster','rada'];if(G.loc>=2)ev.push('viento','viento','viento','viento');return pick(ev);}
-// Eventos sorpresa del día.
+// Eventos del día: uno solo por día. Un tercio de las veces es una desgracia (MALAS).
+// Las visitas famosas (Rada, Oreiro, Cuqui, Mujica) salen la mitad de seguido que el Tano Goleador.
+const MALAS=['luz','chorro','pedo','dgi'];
+function pickEvent(){
+  if(Math.random()<1/3)return pick(MALAS);
+  const ev=['famoso','famoso','murga','murga','hamster','hamster','rada','oreiro','cuqui','mujica'];
+  if(G.loc>=2)ev.push('viento','viento','viento','viento');
+  return pick(ev);
+}
+// Eventos buenos (o raros). Devuelve true cuando pasó.
 function trigger(id){
-  D.evDone=true;D.stats.ev=id;const C=TX.carteles;
-  if(id==='famoso'){D.vip='famoso';toast(C.famoso,3.6);}
-  if(id==='rada'){D.vip='rada';toast(C.rada,3.6);}
+  D.stats.ev=id;const C=TX.carteles;
+  if(CT_BY[id]&&CT_BY[id].vip){D.vip=id;D.stats.vipId=id;toast(F(C[id],{plata:fmt(CT_BY[id].tip||0)}),3.6);}
   if(id==='murga'){toast(C.murga,3);for(let i=0;i<3;i++)spawnClient('murga',pick(['fiesta','fiesta','glam']));}
   if(id==='hamster'){D.hamster={x:150,y:FLOOR_Y+15,vx:110,vy:35,t:12};D.stats.hamster='escaped';toast(C.hamster,3.6);}
   if(id==='viento'){D.wind=true;toast(C.viento,3.6);}
+  return true;
 }
 
-// Desgracias. El chorro espera a que haya plata sin cobrar; el pedo, a que haya por lo menos 2 clientes.
-function desgracia(){
-  const id=D.mala, C=TX.carteles, here=D.clients.filter(c=>c.state!=='leave');
-  if(id==='chorro'&&!D.coins.length)return;
-  if(id==='pedo'&&here.length<2)return;
-  D.mala=null;D.stats.mala=id;
+// Desgracias. Devuelve true cuando pasó. El chorro espera a que haya plata sin cobrar; el pedo, a que haya por lo menos 2 clientes.
+function desgracia(id){
+  const C=TX.carteles, here=D.clients.filter(c=>c.state!=='leave');
+  if(id==='chorro'&&!D.coins.length)return false;
+  if(id==='pedo'&&here.length<2)return false;
+  D.stats.mala=id;
   if(id==='luz'){D.dark=10;toast(C.luz,3.4);}
+  if(id==='dgi'){D.dgi={x:DOOR_X,y:FLOOR_Y,t:0,paid:false,wait:0,say:TX.dgi.entra,sayT:2.5};toast(F(C.dgi,{plata:fmt(TAX)}),3.4);SFX.alarma();}
   if(id==='chorro'){D.thief={x:DOOR_X,y:FLOOR_Y,t:0,loot:0,out:false,say:TX.chorro.entra,sayT:2.5};toast(C.chorro,3.4);SFX.alarma();}
   if(id==='pedo'){
     const who=pick(here), x0=who.state==='wait'?benchX(who.seat):who.x, y0=who.state==='wait'?BENCH_Y-15:who.state==='seat'?SEAT_Y-10:who.y-20;
@@ -1152,6 +1244,19 @@ function desgracia(){
       if(ch&&!ch.talk)ch.talk={s:pick(TX.pedo.peluquero),t:2.4};
     }
   }
+  return true;
+}
+// El inspector de la DGI camina hasta el medio, cobra los impuestos (lo que haya, hasta TAX) y se va.
+function updDgi(dt){
+  const d=D.dgi;d.t+=dt;if(d.sayT>0)d.sayT-=dt;
+  if(!d.paid){
+    if(moveTo(d,150,FLOOR_Y,70,dt)){
+      const v=Math.max(0,Math.min(TAX,G.money));G.money-=v;D.stats.tax=v;d.paid=true;d.wait=1.8;
+      d.say=v?F(TX.dgi.cobra,{plata:fmt(v)}):TX.dgi.nada;d.sayT=2.5;
+      if(v){float(d.x,d.y-95,'-'+fmt(v),'#ff7a7a',10);SFX.robo();}
+    }
+  }else if(d.wait>0)d.wait-=dt;
+  else if(moveTo(d,DOOR_X,FLOOR_Y,80,dt))D.dgi=null;
 }
 // El chorro camina hasta la moneda sin cobrar más cercana y se la lleva. Si no queda ninguna, se va por la puerta.
 function updThief(dt){
@@ -1259,10 +1364,11 @@ function drawDay(){
   drawBench(D.bench.length);
   drawClientsDay();
   if(D.thief){const th=D.thief;blit(charSpr(CHORRO,'walk',Math.floor(th.t*10)%2),th.x,th.y);}
+  if(D.dgi){const d=D.dgi,still=d.paid&&d.wait>0;blit(charSpr(INSPECTOR,still?'stand':'walk',still?0:Math.floor(d.t*8)%2),d.x,d.y);}
   if(D.hamster){const h=D.hamster;g.save();g.translate(Math.round(h.x),Math.round(h.y));if((h.vx<0&&h.t>0)||h.t<=0)g.scale(-1,1);g.drawImage(ICON.hamster.c,-9,-12+(Math.floor(T*16)%2));g.restore();}
   // globos de habla: el más nuevo primero; si uno se pisa con otro, no se dibuja
   const shown=[];
-  if(D.thief&&D.thief.sayT>0){const th=D.thief,w=Math.min(measure(th.say)+10,210);shown.push([th.x-w/2,th.y-89,th.x+w/2,th.y-74]);bubble(th.x,th.y-74,th.say,{bg:'#ffc8c0'});}
+  for(const th of [D.thief,D.dgi])if(th&&th.sayT>0){const w=Math.min(measure(th.say)+10,210);shown.push([th.x-w/2,th.y-89,th.x+w/2,th.y-74]);bubble(th.x,th.y-74,th.say,{bg:'#ffc8c0'});}
   for(const c of D.clients.filter(c=>c.sayT>0&&c.say).sort((a,b)=>b.sayT-a.sayT)){
     const top=c.state==='seat'?SEAT_Y-58:c.state==='wait'?BENCH_Y-78:c.y-76, x=c.state==='wait'?benchX(c.seat):c.x;
     const w=Math.min(measure(c.say)+10,210), r=[x-w/2,top-15,x+w/2,top];
@@ -1438,20 +1544,17 @@ function showShop(){
       <button class="tab ${shopTab==='move'?'on':''}" data-act="tab" data-id="move">${TT.mudarse}</button>
     </div>
     <div class="pb">${body}</div>
-    <div class="pf"><span class="hint">${wages?F(TT.sueldosHoy,{precio:fmt(wages)}):TT.soloVos}</span><button class="btn big" data-act="open">${BT.abrir}</button></div>
+    <div class="pf"><span class="hint">${wages?F(TT.sueldosHoy,{precio:fmt(wages)}):TT.soloVos}${G.won?'':'<br>'+goalText(TX.objetivo.corto)}</span><button class="btn big" data-act="open">${BT.abrir}</button></div>
   </div>`,true);
 }
 // Titular del Diario El Peine según lo más notable del día.
 function headline(st,name){
-  const HL=TX.titulares,v={local:name,fracaso:st.failName||FAILN.brocoli,plata:fmt(st.robbed)};
+  const vt=st.vipId&&CT_BY[st.vipId].tip;
+  const HL=TX.titulares,v={local:name,fracaso:st.failName||FAILN.brocoli,plata:fmt(st.robbed),impuesto:fmt(st.tax),propina:fmt(vt||0)};
   if(st.mala==='chorro')return F(st.robbed?HL.chorro:HL.chorroNada,v);
   if(st.mala==='pedo')return F(HL.pedo,v);
-  if(st.rada==='ok')return F(HL.radaBien,v);
-  if(st.rada==='fail')return F(HL.radaMal,v);
-  if(st.rada==='miss')return F(HL.radaSeFue,v);
-  if(st.famoso==='ok')return F(HL.famosoBien,v);
-  if(st.famoso==='fail')return F(HL.famosoMal,v);
-  if(st.famoso==='miss')return F(HL.famosoSeFue,v);
+  if(st.mala==='dgi')return F(st.tax?HL.dgi:HL.dgiNada,v);
+  if(st.vipId&&st.vip){const t=HL[st.vipId+{ok:'Bien',fail:'Mal',miss:'SeFue'}[st.vip]];if(t)return F(t,v);}
   if(st.hamster==='caught')return F(HL.hamsterAtrapado,v);
   if(st.hamster==='escaped')return F(HL.hamsterSuelto,v);
   if(st.mala==='luz')return F(HL.luz,v);
@@ -1471,6 +1574,7 @@ function endDay(){
   const paid=Math.min(wages,G.money);G.money-=paid;
   const dayN=G.day;G.day++;
   if(G.tut<3&&dayN===1)G.tut=3;
+  G.streak5=G.loc===LOCS.length-1&&G.stars>=STAR5?G.streak5+1:0;
   save();
   phase='summary';
   const tips=[];
@@ -1497,20 +1601,26 @@ function renderSummary(){
         <span>${RS.enojados}</span><span>${st.angry}</span>
         <span>${RS.ganaste}</span><span>${fmt(st.earned)}</span>
         ${st.robbed?`<span>${RS.robaron}</span><span>-${fmt(st.robbed)}</span>`:''}
+        ${st.tax?`<span>${RS.impuestos}</span><span>-${fmt(st.tax)}</span>`:''}
         <span>${RS.sueldos}</span><span>-${fmt(wages)}</span>
         <span>${RS.tenes}</span><span>${fmt(G.money)}</span>
       </div>
       ${tips.map(t=>`<div class="tip">${t}</div>`).join('')}
+      ${G.won?'':`<div class="tip">${goalText(TX.objetivo.largo)}</div>`}
     </div>
     <div class="pf"><button class="btn big" data-act="toshop">${BT.tienda}</button></div>
   </div>`);
 }
-function showWin(){
+// Objetivo: texto con el progreso, y si ya se cumplió ('plata' o 'estrellas').
+function goalText(s){return F(s,{meta:fmt(GOAL_MONEY),plata:fmt(G.money),lugar:LOCS[LOCS.length-1].s,n:Math.min(G.streak5,GOAL_DAYS),dias:GOAL_DAYS});}
+function goalReached(){return G.money>=GOAL_MONEY?'plata':G.streak5>=GOAL_DAYS?'estrellas':null;}
+function showWin(why){
   phase='summary';
   for(let i=0;i<60;i++)spark(R(50,430),R(50,200));
   SFX.tada();const GW=TX.ganaste;
   showUI(`<div class="panel" style="width:66%"><div class="ph">${GW.titulo}<span class="sp"></span>${starsHtml(5)}</div>
     <div class="pb center"><div><img class="px" src="${IMG.star}" alt=""><img class="px" src="${IMG.bigcoin}" alt=""><img class="px" src="${IMG.star}" alt=""></div>
+    <p style="font-size:1.2em">${goalText(why==='plata'?GW.porPlata:GW.porEstrellas)}</p>
     <p style="font-size:1.35em;font-weight:700;color:#f8d030">${F(GW.texto1,{local:shopName()})}</p>
     <p>${GW.texto2}</p>
     <p class="desc">${GW.texto3}</p></div>
@@ -1531,7 +1641,8 @@ ui.addEventListener('click',e=>{
   else if(act==='move'){const l=LOCS[G.loc+1];if(l&&G.money>=l.cost&&G.stars>=l.stars){G.money-=l.cost;G.loc++;SFX.tada();for(let i=0;i<40;i++)spark(R(50,430),R(30,100));save();showShop();}}
   else if(act==='open'){startDay();}
   else if(act==='toshop'){
-    if(G.loc===3&&G.stars>=4.5&&!G.won){G.won=true;save();showWin();return;}
+    const why=!G.won&&goalReached();
+    if(why){G.won=why;save();showWin(why);return;}
     shopTab='items';showShop();
   }
 });
@@ -1561,6 +1672,15 @@ if(fsOk){
 // impide el zoom con doble toque en iOS
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
+
+// ---------------------------------------------------------------- versión (abajo a la izquierda)
+// BUILD la escribe .githooks/pre-commit con la hora del commit (UTC). Se muestra en la hora local.
+const BUILD='2026-12-05T15:06:10Z';
+(function(){
+  const d=new Date(BUILD), p=n=>String(n).padStart(2,'0');
+  if(isNaN(d))return;
+  document.getElementById('ver').textContent=`${p(d.getDate())}/${p(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+})();
 
 // ---------------------------------------------------------------- arranque
 buildIcons();

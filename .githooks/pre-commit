@@ -12,3 +12,12 @@ git diff --cached --name-only --diff-filter=ACM -- '*.js' | while read -r js; do
     echo "cache: $html ahora carga $name?v=$v"
   done
 done
+# Versión: en los HTML del commit que tienen  const BUILD='...'  escribe la hora de ahora (UTC).
+# El juego la muestra abajo a la izquierda, así sabés qué versión estás jugando.
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+git diff --cached --name-only --diff-filter=ACM -- '*.html' | while read -r html; do
+  grep -q "const BUILD='" "$html" || continue
+  perl -pi -e "s/const BUILD='[^']*'/const BUILD='$now'/" "$html"
+  git add "$html"
+  echo "versión: $html ahora dice $now"
+done
