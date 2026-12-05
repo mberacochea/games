@@ -20,6 +20,7 @@ const TEXTOS = {
   subtitulo: 'El simulador de pelos más uruguayo del mundo',
   intro: 'Tenés un puestito de peluquería en la Feria de Tristán Narvaja. Comprá cosas, contratá peluqueros y llegá hasta Punta del Este.',
   girar: 'Girá el celu para jugar',
+  pantallaCompleta: 'Pantalla completa',
   moneda: '$U',
 
   botones: {
@@ -135,6 +136,7 @@ const TEXTOS = {
     },
   },
   tuSilla: 'TU SILLA',
+  sillaLibre: 'LIBRE',
   bizcochosIda: 'Voy a comprar bizcochos',
   bizcochosVuelta: '¡Traje bizcochos!',
   roboUps: '¡UPS! Corté de más',
@@ -155,6 +157,7 @@ const TEXTOS = {
     perro:    { nombre: 'Perro de la rambla', frases: ['¡Guau!', '¡Guau guau! (quiere flequillo)', '(trae monedas de la playa)'] },
     hornero:  { nombre: 'Señora con nido',    frases: ['El pajarito se queda, ¿eh?', 'Es un hornero. Se llama Raúl.'] },
     famoso:   { nombre: 'El Tano Goleador',   frases: ['¿Me hacen algo para el Mundial?', '¡Hola, hola! Sí, soy yo.'] },
+    rada:     { nombre: 'El Negro Rada',      frases: ['¡Buenas, buenas! ¿Hay lugar?', '¡Qué ritmo tiene este local!', 'Dejame lindo, que hoy toco'] },
   },
 
   // Lo que dicen al terminar el corte. {fracaso} = 'un brócoli', etc.
@@ -167,6 +170,18 @@ const TEXTOS = {
   mugre: ['¡Qué mugre, bo!', 'Hay pelos por todos lados', '¿Esto es una peluquería o un ovejero?'],
   seVanAlCerrar: 'Ta, vuelvo mañana',
 
+  // ------------------------------------------------------------ desgracias
+  chorro: {
+    entra: '¡Quieto todo el mundo!',
+    sale: '¡Chau, gil!',
+    nada: '¿Ni un peso? ¡Qué miseria!',
+  },
+  pedo: {
+    culpable: ['Perdón... el chivito', 'Fue el perro', 'Yo no fui, eh'],
+    quejas: ['¡Qué baranda!', '¡Abran la ventana!', '¡Me muero, bo!', '¡Se me rizó el pelo!'],
+    peluquero: ['¡Uf!', '¡Qué olor!', 'Abrí la puerta, bo'],
+  },
+
   // ------------------------------------------------------------ carteles durante el día
   carteles: {
     abierto: 'ABIERTO',
@@ -175,11 +190,17 @@ const TEXTOS = {
     cerramos: '¡Cerramos! Hasta mañana.',
     famoso: '¡Llega El Tano Goleador! ¡Atendelo bien!',
     luz: '¡Se cortó la luz! Típico...',
+    rada: '¡Entró el Negro Rada! Si le cortás bien, deja $U 1000',
+    chorro: '¡Entró un chorro! ¡Cobrá la plata del piso, rápido!',
+    chorroSeFue: 'El chorro se llevó {plata}',
+    chorroNada: 'El chorro no encontró nada y se fue',
+    pedo: '¡Un cliente se tiró un pedo! Se van todos...',
     volvioLuz: '¡Volvió la luz!',
     murga: '¡Llegó la murga!',
     hamster: '¡Se escapó un hámster del secador! ¡Tocalo!',
     viento: '¡Viento en la rambla! Llegan despeinados y pagan más',
     ocupada: '¡Ocupada!',
+    sinPeluquero: '¡Falta peluquero!',
     hamsterAtrapado: '¡Lo agarraste! +{plata}',
     dia_hud: 'Día {dia}',
   },
@@ -226,6 +247,7 @@ const TEXTOS = {
     tremendos: 'Quedaron tremendos',
     enojados: 'Se fueron enojados',
     ganaste: 'Ganaste',
+    robaron: 'Te robó el chorro',
     sueldos: 'Sueldos',
     tenes: 'Tenés',
   },
@@ -234,6 +256,7 @@ const TEXTOS = {
     estiloFalta: '{n} clientes pidieron {estilo} y no tenés nada {estilo}. ¡Comprá algo en la tienda!',
     contratar: 'Se fue gente enojada. ¡Contratá un peluquero para atender más rápido!',
     mudarse: '¡Ya te podés mudar a {lugar}!',
+    chorro: 'Cobrá rápido: la plata que queda en el piso se la puede llevar un chorro.',
     brian: 'En la tienda podés contratar a tu primo Brian. Es barato. Nadie sabe si sabe cortar.',
   },
   // Titulares del diario. {local} = nombre de tu peluquería.
@@ -244,6 +267,12 @@ const TEXTOS = {
     hamsterAtrapado: 'Peluquero atrapa a hámster prófugo. El hámster no quiso hablar.',
     hamsterSuelto: 'Hámster prófugo sigue suelto. Lo vieron tomando mate en la plaza.',
     luz: 'Se cortó la luz en el barrio. Los secadores, indignados.',
+    chorro: 'Asaltan {local}: el chorro se llevó {plata} y un peine.',
+    chorroNada: 'Chorro entra a {local}, no encuentra plata y se va ofendido.',
+    pedo: 'Escándalo en {local}: un cliente se tiró un pedo y vació el local.',
+    radaBien: 'El Negro Rada salió de {local} cantando y dejó $U 1000 de propina.',
+    radaMal: 'El Negro Rada sale con {fracaso} en la cabeza. "Lo uso en el próximo show", dijo.',
+    radaSeFue: 'El Negro Rada se cansó de esperar en {local} y se fue a tocar.',
     murga: 'La murga cantó una canción sobre {local}. Rima con "peine".',
     viento: 'Viento en la rambla: un señor voló dos cuadras con su peluca.',
     fracaso: 'Cliente sale con {fracaso} en la cabeza. "Me queda bien", declaró.',

@@ -10,12 +10,13 @@
 <style>
   html,body{margin:0;height:100%;background:#0c0818;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #wrap{position:absolute;touch-action:none}
+  #edge{position:fixed;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;image-rendering:crisp-edges}
   canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated;image-rendering:crisp-edges}
   #ui{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Jersey 10",monospace;font-size:1.22em;color:#fff;line-height:1.1;letter-spacing:.02em;text-shadow:.12em .12em 0 #0009}
   #ui.bottom{align-items:flex-start;padding-top:.6em}
   #ui[hidden]{display:none!important}
   #ui *{font-weight:400!important;font-synthesis:none}
-  img.px,.chip img,.ph img,#mute img{image-rendering:pixelated;image-rendering:crisp-edges}
+  img.px,.chip img,.ph img,#mute img,#fs img{image-rendering:pixelated;image-rendering:crisp-edges}
   .panel{background:linear-gradient(#3a52c8,#16207a);border:.25em solid #f0f0f8;box-shadow:0 0 0 .2em #1a1028,.4em .4em 0 .2em #0008;width:92%;max-height:92%;display:flex;flex-direction:column;overflow:hidden}
   #ui.bottom .panel{height:70%}
   .ph{display:flex;flex-wrap:wrap;align-items:center;gap:.3em 1.1em;padding:.35em .8em;background:#0e1650;border-bottom:.2em solid #f0f0f8;font-size:1.1em;font-weight:600}
@@ -59,20 +60,24 @@
   .tip{background:#0e1650;border:.15em solid #8898f8;padding:.35em .7em;margin:.35em auto;max-width:36em;font-size:.98em}
   .tip b{color:#f8d030}
   #mute{position:absolute;right:.3em;top:.15em;z-index:5;width:2.3em;height:2.3em;border:none;background:none;padding:0;cursor:pointer}
-  #mute img{width:100%;height:100%}
-  #rot{display:none;position:fixed;inset:0;z-index:9;background:#16207a;color:#fff;font:32px "Jersey 10",monospace;align-items:center;justify-content:center;text-align:center;padding:20px}
+  #mute img,#fs img{width:100%;height:100%}
+  #fs{position:absolute;right:2.75em;top:.15em;z-index:5;width:2.3em;height:2.3em;border:none;background:none;padding:0;cursor:pointer}
+  #rot{display:none;position:fixed;inset:0;z-index:9;background:#16207a;color:#fff;font:32px "Jersey 10",monospace;flex-direction:column;gap:20px;align-items:center;justify-content:center;text-align:center;padding:20px}
+  #rot .btn{font-size:26px;padding:.2em .8em}
   @media (orientation:portrait) and (max-width:820px){#rot{display:flex}}
 </style>
 </head>
 <body>
+<canvas id="edge"></canvas>
 <div id="wrap">
   <canvas id="c"></canvas>
   <div id="ui"></div>
   <button id="mute" aria-label="Sonido"><img id="muteImg" alt=""></button>
+  <button id="fs" hidden><img id="fsImg" alt=""></button>
 </div>
-<div id="rot"></div>
+<div id="rot"><span id="rotTxt"></span><button id="rotFs" class="btn go" hidden></button></div>
 <!-- Todos los textos del juego están en textos.js -->
-<script src="textos.js"></script>
+<script src="textos.js?v=20261205132555"></script>
 <script>
 'use strict';
 // =====================================================================
@@ -107,16 +112,18 @@ const wrap=document.getElementById('wrap'), ui=document.getElementById('ui');
 // Fuente pixelada para todo el texto del canvas. FS agranda la letra porque Jersey 10 es chica.
 const PF='"Jersey 10",monospace', FS=1.4;
 let S=2;
-// Ajusta el canvas a la ventana. Si la escala es grande usa un número entero, así los píxeles quedan parejos.
+// Ajusta el canvas a la ventana: lo más grande posible sin deformar.
+// Las franjas que sobran a los costados (o arriba y abajo) se llenan estirando el borde del dibujo (ver edges()).
+const EC=document.getElementById('edge'), E=EC.getContext('2d');
 function fit(){
   const css=Math.min(innerWidth/W,innerHeight/H), dpr=Math.min(window.devicePixelRatio||1,3);
-  let dev=css*dpr; if(dev>=3)dev=Math.floor(dev);
-  const cs=dev/dpr, w=Math.round(W*cs), h=Math.round(H*cs);
+  const dev=css*dpr, cs=css, w=Math.round(W*cs), h=Math.round(H*cs);
+  EC.width=Math.ceil(innerWidth/2);EC.height=Math.ceil(innerHeight/2);
   Object.assign(wrap.style,{width:w+'px',height:h+'px',left:Math.round((innerWidth-w)/2)+'px',top:Math.round((innerHeight-h)/2)+'px',fontSize:(8*cs)+'px'});
   MC.width=Math.round(W*dev);MC.height=Math.round(H*dev);S=MC.width/W;
 }
 addEventListener('resize',fit); fit();
-document.getElementById('rot').textContent=TX.girar;
+document.getElementById('rotTxt').textContent=TX.girar;
 if(document.fonts){document.fonts.load('16px "Jersey 10"');document.fonts.load('16px "Press Start 2P"');}
 
 // ---------------------------------------------------------------- utilidades
@@ -195,7 +202,10 @@ const CT=[
   {id:'hornero',shirt:'#16a085',hair:'nest',hairCol:'#8a5a2b',bird:1,prefs:['glam','clasico'],w:.6},
 ];
 const FAMOSO={id:'famoso',shirt:'#6cb4ee',num:10,hair:'mess',hairCol:'#1a1a1a',team:['#6cb4ee','#ffffff','#ffd400'],prefs:['fiesta','glam'],famoso:1};
-const CT_BY={famoso:FAMOSO}; CT.forEach(c=>CT_BY[c.id]=c);
+const RADA={id:'rada',shirt:'#f39c12',shirt2:'#e84393',hair:'afro',hairCol:'#3a3a3a',skin:'#6b4226',sun:1,prefs:['fiesta','glam'],rada:1};
+const CT_BY={famoso:FAMOSO,rada:RADA}; CT.forEach(c=>CT_BY[c.id]=c);
+// El chorro no es cliente: entra, junta la plata que quedó sin cobrar y se va.
+const CHORRO={shirt:'#2a2a2a',shirt2:'#e8e8e8',hat:'gorra',hatCol:'#1a1a1a',sun:1,hair:'mess',hairCol:'#1a1a1a',skin:'#e0a982',pants:'#2c3e50',seed:66,acc:'bolsa',mood:1};
 for(const id in CT_BY){const t=TX.clientes[id]||{};CT_BY[id].n=t.nombre||id;CT_BY[id].lines=t.frases||['...'];}
 const RES_LINES=[TX.resultados.mal,TX.resultados.bien,TX.resultados.tremendo];
 
@@ -268,6 +278,9 @@ const SFX={
   boing(){tone(180,.3,'square',.1,520);},
   buy(){seq([784,988,1175],.06,'square',.05,.1);},
   toast(){seq([880,1175],.07,'square',.05,.12);},
+  alarma(){seq([988,740,988,740,988,740],.13,'square',.05,.12);},
+  robo(){seq([660,520,390],.05,'square',.06,.08);noise(.08,.06,0,null,2000);},
+  pedo(){if(!AC)return;const t=AC.currentTime;for(let i=0;i<8;i++)tone(R(70,115),.12,'sawtooth',.13,R(42,60),t+i*.07);noise(.5,.04,t,null,0);},
 };
 // candombe: madera (clave), chico, repique y piano
 function drum(f0,f1,d,v,t){
@@ -456,6 +469,14 @@ function flush(){
   }
   M.globalAlpha=1;TQ.length=0;B.clearRect(0,0,W,H);
 }
+// Franjas de los costados: copia la primera y la última columna (o fila) del dibujo y las estira hasta el borde de la ventana.
+function edges(){
+  const r=wrap.getBoundingClientRect(), k=EC.width/innerWidth, w=MC.width, h=MC.height;
+  const L=Math.round(r.left*k), T0=Math.round(r.top*k), R0=Math.round(r.right*k), B0=Math.round(r.bottom*k);
+  E.imageSmoothingEnabled=false;
+  if(L>0){E.drawImage(MC,0,0,1,h,0,T0,L,B0-T0);E.drawImage(MC,w-1,0,1,h,R0,T0,EC.width-R0,B0-T0);}
+  if(T0>0){E.drawImage(MC,0,0,w,1,0,0,EC.width,T0);E.drawImage(MC,0,h-1,w,1,0,B0,EC.width,EC.height-B0);}
+}
 // Globo de diálogo con colita apuntando a (x,y).
 function bubble(x,y,s,o={}){
   const size=o.size||8, w=Math.min(Math.round(measure(s,size))+10,210), h=size+7;
@@ -506,6 +527,11 @@ function buildIcons(){
   ICON.bang=sprite(9,9,1,1,()=>{rect(0,0,7,7,'#e8453c');rect(3,1,1,3,'#ffffff');dot(3,5,'#ffffff');});
   ICON.sndOn=sprite(16,14,1,1,()=>{rect(1,4,3,5,'#f0f0f8');poly([[4,4],[8,0],[8,13],[4,9]],'#f0f0f8');rect(10,4,1,5,'#f0f0f8');rect(12,2,1,9,'#f0f0f8');});
   ICON.sndOff=sprite(16,14,1,1,()=>{rect(1,4,3,5,'#8890a8');poly([[4,4],[8,0],[8,13],[4,9]],'#8890a8');line(10,3,14,9,'#e8453c');line(14,3,10,9,'#e8453c');});
+  // pantalla completa: esquinas hacia afuera (entrar) y hacia adentro (salir)
+  ICON.fsOn=sprite(16,14,1,1,()=>{const c='#f0f0f8';rect(0,0,5,2,c);rect(0,0,2,4,c);rect(9,0,5,2,c);rect(12,0,2,4,c);
+    rect(0,10,5,2,c);rect(0,8,2,4,c);rect(9,10,5,2,c);rect(12,8,2,4,c);});
+  ICON.fsOff=sprite(16,14,1,1,()=>{const c='#f0f0f8';rect(0,3,5,2,c);rect(3,0,2,5,c);rect(9,3,5,2,c);rect(9,0,2,5,c);
+    rect(0,7,5,2,c);rect(3,7,2,5,c);rect(9,7,5,2,c);rect(9,7,2,5,c);});
   for(const o of [0,1])ICON['scis'+o]=sprite(18,12,1,1,()=>{
     const a=o?3:1;poly([[7,5],[16,5-a],[16,6-a],[8,6]],'#dfe6ea');poly([[7,6],[16,6+a],[16,7+a],[8,7]],'#c8d0d8');
     frame(0,1,5,4,'#e8453c');frame(0,7,5,4,'#e8453c');rect(5,3,3,1,'#e8453c');rect(5,8,3,1,'#e8453c');dot(7,6,'#555555');});
@@ -563,6 +589,8 @@ function drawBody(p,pose,fr){
   // brazos
   rect(-hw-4,tt+2,4,torH-6,shirt);rect(hw,tt+2,4,torH-6,shirt);rect(-hw-4,tt+2,1,torH-6,shade(shirt,.22));rect(hw+3,tt+2,1,torH-6,shade(shirt,-.22));
   rect(-hw-4,tb-5,4,3,sk);rect(hw,tb-5,4,3,sk);
+  if(p.acc==='bolsa'){blob(-hw-7,tb-6,5.5,6.5,'#b8a070',undefined,undefined,false);rect(-hw-9,tb-14,4,2,'#8a7a50');
+    for(const [xx,yy] of [[0,0],[1,0],[-1,1],[0,2],[1,3],[-1,4],[0,4],[0,-1],[0,5]])dot(-hw-7+xx,tb-8+yy,'#5a4a2a');}
   if(p.acc==='mate'){blob(hw+5,tb-5,3,3.5,'#8a5a2b',undefined,undefined,false);rect(hw+3,tb-9,5,1,'#3a7d2a');line(hw+6,tb-9,hw+8,tb-15,'#c0c0c0');}
   // cabeza
   const hr=sm?9:10, hy=Math.round(tt-hr+1);
@@ -807,12 +835,12 @@ function drawRoom(dom,bare){
   g.drawImage(ROOM,0,0);
   txt(TX.carteles.abierto,28.5,128.5,{size:6,col:'#ffffff',ol:OLC});
 }
-function drawMirror(x,th,dom,label,you){
+function drawMirror(x,th,dom,label,you,free){
   rect(x-21,80,42,63,OLC);rect(x-20,81,40,61,th.acc);rect(x-20,81,40,1,shade(th.acc,.35));rect(x-20,81,1,61,shade(th.acc,.2));
   rect(x-17,85,34,54,OLC);rect(x-16,86,32,52,'#c8ecff');rect(x-16,112,32,26,'#a8d6f0');
   line(x-11,100,x-3,92,'#ffffff');line(x-11,107,x+1,95,'#ffffff');
   if(dom==='glam'||has('espejo')){const on=Math.floor(T*3)%2;for(let i=0;i<5;i++)for(const dx of [-21,19]){rect(x+dx,84+i*12,3,3,(i+on)%2?'#fff7b0':'#ffd84a');}}
-  if(label){pbox(x-21,70,42,11,you?'#f8d030':'#f0f0f8');txt(label,x,75.5,{size:7,col:OLC,ol:null,maxW:38});}
+  if(label){pbox(x-21,70,42,11,you?'#f8d030':free?'#78e088':'#f0f0f8');txt(label,x,75.5,{size:7,col:OLC,ol:null,maxW:38});}
 }
 function drawChair(x,th){
   ell(x,FLOOR_Y,14,3,'#5a5f66');ell(x,FLOOR_Y-.5,13,2,'#7a7f86');rect(x-2,189,4,12,'#8a8f96');rect(x-2,189,1,12,'#b0b6bc');
@@ -834,18 +862,24 @@ const toasts=[], parts=[], floats=[];
 function toast(s,t=3.2){if(toasts.length<4){toasts.push({s,t,max:t});SFX.toast();}}
 function float(x,y,s,col='#ffd84a',size=9,star=false){floats.push({x,y,s,col,size,t:0,star});}
 
+// Todas las sillas del local: la tuya, las de tus peluqueros y las libres (op = null), para ver cuántos podés contratar.
 function makeChairs(){
-  const ops=['you',...G.staff].slice(0,LOCS[G.loc].chairs);
-  return ops.map((op,i)=>({i,op,staff:op==='you'?null:STAFF_BY[op],client:null,prog:0,away:0,talk:null,x:chairX(i,ops.length)}));
+  const n=LOCS[G.loc].chairs, ops=['you',...G.staff].slice(0,n);
+  while(ops.length<n)ops.push(null);
+  return ops.map((op,i)=>({i,op,staff:op&&op!=='you'?STAFF_BY[op]:null,client:null,prog:0,away:0,talk:null,x:chairX(i,n)}));
 }
 // Arranca un día: sillas (la tuya + peluqueros), banco vacío, un evento sorpresa posible desde el día 2.
+// Desgracias: desde el día 2, cada una con 10% por día (luz, chorro, pedo). Como mucho una por día,
+// y más tarde que el evento sorpresa para que no se pisen.
 function startDay(){
   const L=LOCS[G.loc], P=pts();
+  const eventAt=(G.day>=2&&Math.random()<.75)?R(.2,.6)*80:-1;
+  const r=Math.random(), mala=G.day<2?null:r<.10?'luz':r<.20?'chorro':r<.30?'pedo':null;
   D={t:0,dur:80,clients:[],coins:[],piles:{},spawnT:1.5,closed:false,endT:0,
     chairs:makeChairs(),bench:new Array(L.bench).fill(null),
-    stats:{served:0,angry:0,earned:0,great:0,fail:0,failName:'',req:{},ev:null,famoso:null,hamster:null},
-    eventAt:(G.day>=2&&Math.random()<.75)?R(.2,.6)*80:-1, evDone:false,
-    dark:0,wind:false,hamster:null,famosoPending:false,dirtyT:0,P,dom:domStyle(P)};
+    stats:{served:0,angry:0,olor:0,earned:0,robbed:0,great:0,fail:0,failName:'',req:{},ev:null,mala:null,famoso:null,rada:null,hamster:null},
+    eventAt, evDone:false, mala, malaAt:mala?(eventAt>0?R(.68,.85):R(.25,.85))*80:-1,
+    dark:0,gas:0,thief:null,wind:false,hamster:null,vip:null,dirtyT:0,P,dom:domStyle(P)};
   SK.forEach(k=>D.stats.req[k]=0);
   mini=null;selected=null;parts.length=0;floats.length=0;toasts.length=0;
   phase='day';hideUI();
@@ -864,29 +898,32 @@ function spawnClient(typeId,force){
   const req=force||pickReq(ty);
   const c={ty,type:ty.id,n:ty.n,skin:ty.skin||(ty.dog?'#c58b4f':pick(SKINS)),shirt:ty.shirt,shirt2:ty.shirt2,num:ty.num,
     hair:ty.hair||pick(['mess','mess','afro','flequi']),hairCol:ty.hairCol||pick(HAIRC),hat:ty.hat,hatCol:ty.id==='botija'?pick(['#e74c3c','#2e86de','#ffd84a']):null,
-    glasses:ty.glasses,bigote:ty.bigote,sun:ty.sun,paint:ty.paint,ant:ty.ant,bird:ty.bird,dog:ty.dog,small:ty.small,acc:ty.acc,team:ty.team,famoso:ty.famoso,
+    glasses:ty.glasses,bigote:ty.bigote,sun:ty.sun,paint:ty.paint,ant:ty.ant,bird:ty.bird,dog:ty.dog,small:ty.small,acc:ty.acc,team:ty.team,famoso:ty.famoso,rada:ty.rada,
     pants:pick(['#34495e','#2c3e50','#5d4e75','#3d5a80']),seed:RI(1,99999),
     req,x:DOOR_X,y:FLOOR_Y,seat,state:'enter',pat:1,mood:0,say:pick(ty.lines),sayT:3,chair:null,t:R(0,10)};
   if(D.wind&&!c.dog&&c.hair!=='none')c.hair='mess';
-  c.patMax=(ty.famoso?55:26)*(has('mate')?1.25:1)*(has('pecera')?1.15:1)*(has('bola')?1.1:1)*(D.wind?.85:1);
+  c.patMax=(ty.famoso||ty.rada?55:26)*(has('mate')?1.25:1)*(has('pecera')?1.15:1)*(has('bola')?1.1:1)*(D.wind?.85:1);
   D.bench[seat]=c;D.clients.push(c);D.stats.req[req]++;
   SFX.bell();
   return c;
 }
 function nextSpawn(){const L=LOCS[G.loc];return Math.max(1.6,(6.4-G.stars*.55)/L.rate*R(.7,1.3)*(G.day===1?1.25:1));}
-// Un cliente se va del banco: enojado (pierde estrellas) o porque cerramos.
-function leaveBench(c,angry){
-  if(c.seat>=0)D.bench[c.seat]=null;
-  c.seat=-1;c.state='leave';c.y=BENCH_Y+15;
+// Un cliente se va (del banco o de la silla de un peluquero): enojado (pierde estrellas) o porque cerramos.
+function leaveBench(c,angry,loss=.15){
+  if(c.seat>=0){D.bench[c.seat]=null;c.y=BENCH_Y+15;}
+  if(c.chair){const ch=c.chair;ch.client=null;ch.prog=0;c.chair=null;c.x=ch.x;c.y=FLOOR_Y+3;}
+  c.seat=-1;c.state='leave';
   if(selected===c)selected=null;
   if(ptr.drag===c)ptr.drag=null;
-  if(angry){c.angry=true;c.mood=2;c.say=pick(TX.enojados);c.sayT=2.5;addStars(-.15,c.x,BENCH_Y-45);D.stats.angry++;SFX.angry();
-    if(c.famoso)D.stats.famoso='miss';}
+  if(angry){c.angry=true;c.mood=2;c.say=pick(TX.enojados);c.sayT=2.5;addStars(-loss,c.x,BENCH_Y-45);D.stats.angry++;SFX.angry();
+    if(c.famoso)D.stats.famoso='miss';
+    if(c.rada)D.stats.rada='miss';}
   else{c.mood=1;c.say=TX.seVanAlCerrar;c.sayT=2;}
 }
 function addStars(v,x,y){G.stars=clamp(G.stars+v,.5,5);if(x!=null)float(x,y,v>0?'+':'-',v>0?'#ffd84a':'#ff7a7a',11,true);}
 // Sienta un cliente en una silla. En TU SILLA abre el minijuego; en la de un peluquero empieza el corte.
 function assign(c,ch){
+  if(!ch.op){float(ch.x,125,TX.carteles.sinPeluquero,'#ff9a8a',9);return false;}
   if(ch.client||D.closed){if(ch.client)float(ch.x,125,TX.carteles.ocupada,'#ff9a8a',9);return false;}
   D.bench[c.seat]=null;c.seat=-1;
   ch.client=c;c.chair=ch;c.state='seat';c.x=ch.x;c.y=SEAT_Y;ch.prog=0;
@@ -914,7 +951,9 @@ function settle(ch,c,res,mult=1){
   if(c.famoso)v*=5; if(D.wind)v*=1.3;
   v=Math.max(5,Math.round(v/5)*5);
   D.coins.push({x:ch.x,y:112,v,t:0});
-  addStars(c.famoso&&res.tier>0?.3:[-.05,.04,.1][res.tier],ch.x+15,130);
+  addStars((c.famoso||c.rada)&&res.tier>0?.3:[-.05,.04,.1][res.tier],ch.x+15,130);
+  if(c.rada){D.stats.rada=res.tier>0?'ok':'fail';
+    if(res.tier>0){D.coins.push({x:ch.x+24,y:96,v:1000,t:0});for(let i=0;i<16;i++)spark(ch.x+24,100);}}
   const pl=D.piles[ch.i]||{lvl:0};pl.lvl=Math.min(3,pl.lvl+1);pl.col=c.hairCol;pl.x=ch.x-4;D.piles[ch.i]=pl;
   D.stats.served++;
   if(res.tier===2)D.stats.great++;
@@ -1003,6 +1042,7 @@ function drawParts(){
     if(p.life<.25&&Math.floor(T*20)%2)continue;
     if(p.kind==='hair'){rect(p.x,p.y,2,1,p.col);dot(p.x+2,p.y+1,p.col);}
     else if(p.kind==='spark'){dot(p.x,p.y,p.col);dot(p.x-1,p.y,p.col);dot(p.x+1,p.y,p.col);dot(p.x,p.y-1,p.col);dot(p.x,p.y+1,p.col);}
+    else if(p.kind==='gas'){const s=Math.round(4+(2.8-p.life)*5);rect(p.x-s/2,p.y-s/2,s,s,Math.floor(p.x+p.y)%2?'#9ccc3c':'#c4e070');}
     else if(p.kind==='puff'){const s=Math.round(2+(1-p.life)*6);rect(p.x-s/2,p.y-s/2,s,s,'#e8e8f0');}
   }
   for(const f of floats){const y=f.y-f.t*20,a=clamp(1.3-f.t,0,1);
@@ -1020,8 +1060,11 @@ function update(dt){
   if(mini){updMini(dt);return;}
   D.t+=dt;
   if(D.eventAt>0&&!D.evDone&&D.t>=D.eventAt&&!D.closed)trigger(pickEvent());
-  if(D.famosoPending&&!D.closed&&D.bench.includes(null)){D.famosoPending=false;const c=spawnClient('famoso');if(c)for(let i=0;i<10;i++)spark(c.x,150);}
+  if(D.mala&&D.t>=D.malaAt&&!D.closed)desgracia();
+  if(D.vip&&!D.closed&&D.bench.includes(null)){const c=spawnClient(D.vip);D.vip=null;if(c)for(let i=0;i<10;i++)spark(c.x,150);}
   if(D.dark>0){D.dark-=dt;if(D.dark<=0)toast(TX.carteles.volvioLuz);}
+  if(D.gas>0)D.gas-=dt;
+  if(D.thief)updThief(dt);
   if(D.hamster){const h=D.hamster;h.t-=dt;
     if(h.t<=0){if(moveTo(h,-20,FLOOR_Y+10,130,dt)){D.hamster=null;D.stats.hamster='escaped';}}
     else{h.x+=h.vx*dt;h.y+=h.vy*dt;if(h.x<55||h.x>465)h.vx*=-1;if(h.y<FLOOR_Y+4||h.y>FLOOR_Y+25)h.vy*=-1;if(Math.random()<dt*1.5)h.vx*=-1;h.x=clamp(h.x,55,465);h.y=clamp(h.y,FLOOR_Y+4,FLOOR_Y+25);}}
@@ -1041,7 +1084,7 @@ function update(dt){
   D.clients=D.clients.filter(c=>!c.gone);
   for(const ch of D.chairs){
     if(ch.talk){ch.talk.t-=dt;if(ch.talk.t<=0)ch.talk=null;}
-    if(ch.op==='you')continue;
+    if(!ch.staff)continue;   // tu silla y las libres no cortan solas
     if(ch.away>0){ch.away-=dt;if(ch.away<=0)ch.talk={s:TX.bizcochosVuelta,t:2};continue;}
     const c=ch.client;if(!c)continue;
     const St=ch.staff;
@@ -1076,30 +1119,61 @@ function update(dt){
     ptr.drag=null;selected=null;
     for(const ch of D.chairs)if(ch.client&&ch.op!=='you')finishStaff(ch);
   }
-  if(D.closed&&D.clients.length===0){D.endT+=dt;if(D.endT>1.3){D.coins.slice().forEach(collect);endDay();}}
+  if(D.closed&&D.clients.length===0&&!D.thief){D.endT+=dt;if(D.endT>1.3){D.coins.slice().forEach(collect);endDay();}}
 }
 function collect(k){if(k.got)return;k.got=true;G.money+=k.v;D.stats.earned+=k.v;float(k.x,k.y,'+'+fmt(k.v),'#ffd84a',9);SFX.coin();}
-function pickEvent(){const ev=['famoso','luz','murga','hamster'];if(G.loc>=2)ev.push('viento','viento');return pick(ev);}
+// Eventos sorpresa (buenos o raros). El Negro Rada sale la mitad de seguido que los demás.
+function pickEvent(){const ev=['famoso','famoso','murga','murga','hamster','hamster','rada'];if(G.loc>=2)ev.push('viento','viento','viento','viento');return pick(ev);}
 // Eventos sorpresa del día.
 function trigger(id){
   D.evDone=true;D.stats.ev=id;const C=TX.carteles;
-  if(id==='famoso'){D.famosoPending=true;toast(C.famoso,3.6);}
-  if(id==='luz'){D.dark=10;toast(C.luz,3.4);}
+  if(id==='famoso'){D.vip='famoso';toast(C.famoso,3.6);}
+  if(id==='rada'){D.vip='rada';toast(C.rada,3.6);}
   if(id==='murga'){toast(C.murga,3);for(let i=0;i<3;i++)spawnClient('murga',pick(['fiesta','fiesta','glam']));}
   if(id==='hamster'){D.hamster={x:150,y:FLOOR_Y+15,vx:110,vy:35,t:12};D.stats.hamster='escaped';toast(C.hamster,3.6);}
   if(id==='viento'){D.wind=true;toast(C.viento,3.6);}
+}
+
+// Desgracias. El chorro espera a que haya plata sin cobrar; el pedo, a que haya por lo menos 2 clientes.
+function desgracia(){
+  const id=D.mala, C=TX.carteles, here=D.clients.filter(c=>c.state!=='leave');
+  if(id==='chorro'&&!D.coins.length)return;
+  if(id==='pedo'&&here.length<2)return;
+  D.mala=null;D.stats.mala=id;
+  if(id==='luz'){D.dark=10;toast(C.luz,3.4);}
+  if(id==='chorro'){D.thief={x:DOOR_X,y:FLOOR_Y,t:0,loot:0,out:false,say:TX.chorro.entra,sayT:2.5};toast(C.chorro,3.4);SFX.alarma();}
+  if(id==='pedo'){
+    const who=pick(here), x0=who.state==='wait'?benchX(who.seat):who.x, y0=who.state==='wait'?BENCH_Y-15:who.state==='seat'?SEAT_Y-10:who.y-20;
+    for(let i=0;i<24;i++)parts.push({x:x0+R(-10,10),y:y0+R(-8,6),vx:R(-70,70),vy:R(-35,-5),g:-6,life:R(1.6,2.8),kind:'gas'});
+    D.gas=7;D.spawnT=Math.max(D.spawnT,7);toast(C.pedo,3.6);SFX.pedo();
+    for(const c of here){
+      if(c===who){leaveBench(c,false);c.mood=4;c.say=pick(TX.pedo.culpable);c.sayT=3;continue;}
+      const ch=c.chair;leaveBench(c,true,.05);c.say=pick(TX.pedo.quejas);c.sayT=2.8;D.stats.olor++;
+      if(ch&&!ch.talk)ch.talk={s:pick(TX.pedo.peluquero),t:2.4};
+    }
+  }
+}
+// El chorro camina hasta la moneda sin cobrar más cercana y se la lleva. Si no queda ninguna, se va por la puerta.
+function updThief(dt){
+  const th=D.thief;th.t+=dt;if(th.sayT>0)th.sayT-=dt;
+  if(!th.out){
+    const k=D.coins.filter(k=>!k.got).sort((a,b)=>Math.abs(a.x-th.x)-Math.abs(b.x-th.x))[0];
+    if(!k){th.out=true;th.say=th.loot?TX.chorro.sale:TX.chorro.nada;th.sayT=2.5;return;}
+    if(moveTo(th,k.x,FLOOR_Y,120,dt)){k.got=true;th.loot+=k.v;D.stats.robbed+=k.v;float(k.x,k.y,'-'+fmt(k.v),'#ff7a7a',9);SFX.robo();}
+  }else if(moveTo(th,DOOR_X,FLOOR_Y,140,dt)){
+    toast(th.loot?F(TX.carteles.chorroSeFue,{plata:fmt(th.loot)}):TX.carteles.chorroNada);D.thief=null;}
 }
 
 // ---------------------------------------------------------------- entrada (toques y mouse)
 // Puntero: tocar un cliente lo agarra; soltarlo en una silla lo sienta. Tocar sin mover lo selecciona
 // (y después se toca la silla). También se tocan monedas, el hámster y los pelos del piso.
 const ptr={x:0,y:0,sx:0,sy:0,drag:null,moved:false};
-function toLogical(e){const r=MC.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+function toLogical(e){const r=MC.getBoundingClientRect();return{x:clamp((e.clientX-r.left)/r.width*W,0,W),y:clamp((e.clientY-r.top)/r.height*H,0,H)};}
 function waitingAt(p){let best=null;for(const c of D.clients){if(c.state!=='wait')continue;const x=benchX(c.seat);if(Math.abs(p.x-x)<14&&p.y>BENCH_Y-50&&p.y<BENCH_Y+20)best=c;}return best;}
 function chairAt(p){return D.chairs.find(ch=>Math.abs(p.x-ch.x)<29&&p.y>95&&p.y<FLOOR_Y+10)||null;}
-MC.addEventListener('pointerdown',e=>{
+function onDown(e){
   audioInit();e.preventDefault();
-  try{MC.setPointerCapture(e.pointerId);}catch(_){}
+  try{e.target.setPointerCapture(e.pointerId);}catch(_){}
   const p=toLogical(e);ptr.x=p.x;ptr.y=p.y;ptr.sx=p.x;ptr.sy=p.y;ptr.moved=false;
   if(phase!=='day')return;
   if(mini){miniTap();return;}
@@ -1113,8 +1187,8 @@ MC.addEventListener('pointerdown',e=>{
   const ch=chairAt(p);
   if(ch&&selected&&selected.state==='wait'){assign(selected,ch);return;}
   selected=null;
-});
-MC.addEventListener('pointermove',e=>{const p=toLogical(e);ptr.x=p.x;ptr.y=p.y;if(Math.hypot(p.x-ptr.sx,p.y-ptr.sy)>6)ptr.moved=true;});
+}
+function onMove(e){const p=toLogical(e);ptr.x=p.x;ptr.y=p.y;if(Math.hypot(p.x-ptr.sx,p.y-ptr.sy)>6)ptr.moved=true;}
 function endDrag(e,cancel){
   const c=ptr.drag;if(!c)return;ptr.drag=null;
   if(c.state!=='drag')return;
@@ -1123,17 +1197,20 @@ function endDrag(e,cancel){
   if(ch&&!ch.client){assign(c,ch);return;}
   if(!ptr.moved)selected=c;
 }
-MC.addEventListener('pointerup',e=>endDrag(e,false));
-MC.addEventListener('pointercancel',e=>endDrag(e,true));
+for(const el of [MC,EC]){
+  el.addEventListener('pointerdown',onDown);el.addEventListener('pointermove',onMove);
+  el.addEventListener('pointerup',e=>endDrag(e,false));el.addEventListener('pointercancel',e=>endDrag(e,true));
+}
 
 // ---------------------------------------------------------------- dibujo del día
 const blinkFr=c=>Math.sin(T*1.7+(c.seed||0))>.985?2:0;
 function drawChairs(dom,live){
   const th=THEME[dom], chairs=live?D.chairs:makeChairs();
   for(const ch of chairs){
-    const you=ch.op==='you';
-    drawMirror(ch.x,th,dom,you?TX.tuSilla:ch.staff.sh,you);
+    const you=ch.op==='you', free=!ch.op;
+    drawMirror(ch.x,th,dom,you?TX.tuSilla:free?TX.sillaLibre:ch.staff.sh,you,free);
     drawChair(ch.x,th);
+    if(free)continue;
     const c=live?ch.client:null;
     if(c)blit(charSpr(c,'sit',blinkFr(c)),ch.x,SEAT_Y);
     if(!(live&&ch.away>0)){
@@ -1181,9 +1258,11 @@ function drawDay(){
   if(D.broom){const bm=D.broom,s=ICON.it_escoba;g.save();g.translate(Math.round(bm.x),FLOOR_Y+14-(bm.wait>0?Math.floor(T*12)%2:0));if(bm.dir>0)g.scale(-1,1);g.drawImage(s.c,-11,-20);g.restore();}
   drawBench(D.bench.length);
   drawClientsDay();
+  if(D.thief){const th=D.thief;blit(charSpr(CHORRO,'walk',Math.floor(th.t*10)%2),th.x,th.y);}
   if(D.hamster){const h=D.hamster;g.save();g.translate(Math.round(h.x),Math.round(h.y));if((h.vx<0&&h.t>0)||h.t<=0)g.scale(-1,1);g.drawImage(ICON.hamster.c,-9,-12+(Math.floor(T*16)%2));g.restore();}
   // globos de habla: el más nuevo primero; si uno se pisa con otro, no se dibuja
   const shown=[];
+  if(D.thief&&D.thief.sayT>0){const th=D.thief,w=Math.min(measure(th.say)+10,210);shown.push([th.x-w/2,th.y-89,th.x+w/2,th.y-74]);bubble(th.x,th.y-74,th.say,{bg:'#ffc8c0'});}
   for(const c of D.clients.filter(c=>c.sayT>0&&c.say).sort((a,b)=>b.sayT-a.sayT)){
     const top=c.state==='seat'?SEAT_Y-58:c.state==='wait'?BENCH_Y-78:c.y-76, x=c.state==='wait'?benchX(c.seat):c.x;
     const w=Math.min(measure(c.say)+10,210), r=[x-w/2,top-15,x+w/2,top];
@@ -1193,8 +1272,9 @@ function drawDay(){
   for(const k of D.coins){const b=Math.floor(T*4+k.x)%2;blit(ICON.bigcoin,k.x-10,k.y-10+b);txt(fmt(k.v),k.x,k.y+16,{size:8,col:'#ffffff'});}
   drawParts();
   if(ptr.drag){const c=ptr.drag;blit(charSpr(c,'stand',0),ptr.x,ptr.y+30);
-    const ch=chairAt(ptr);if(ch){const col=ch.client?'#e8453c':'#3cb050',on=Math.floor(T*8)%2;for(let i=0;i<10;i++)if((i+on)%2){rect(ch.x-25+i*5,100,3,2,col);rect(ch.x-25+i*5,205,3,2,col);}for(let i=0;i<21;i++)if((i+on)%2){rect(ch.x-26,100+i*5,2,3,col);rect(ch.x+25,100+i*5,2,3,col);}}}
+    const ch=chairAt(ptr);if(ch){const col=ch.client||!ch.op?'#e8453c':'#3cb050',on=Math.floor(T*8)%2;for(let i=0;i<10;i++)if((i+on)%2){rect(ch.x-25+i*5,100,3,2,col);rect(ch.x-25+i*5,205,3,2,col);}for(let i=0;i<21;i++)if((i+on)%2){rect(ch.x-26,100+i*5,2,3,col);rect(ch.x+25,100+i*5,2,3,col);}}}
   flush();
+  if(D.gas>0){B.fillStyle=`rgba(150,210,60,${Math.min(.25,D.gas*.05)})`;B.fillRect(0,0,W,H);}
   if(D.dark>0){B.fillStyle=`rgba(8,4,28,${Math.floor(T*12)%7?.6:.5})`;B.fillRect(0,0,W,H);}
   drawTutorial();
   drawHUD();
@@ -1270,6 +1350,7 @@ function loop(now){
   if(phase==='title')drawTitle();
   else if(phase==='day')drawDay();
   else drawShopBg();
+  edges();
   requestAnimationFrame(loop);
 }
 
@@ -1362,13 +1443,18 @@ function showShop(){
 }
 // Titular del Diario El Peine según lo más notable del día.
 function headline(st,name){
-  const HL=TX.titulares,v={local:name,fracaso:st.failName||FAILN.brocoli};
+  const HL=TX.titulares,v={local:name,fracaso:st.failName||FAILN.brocoli,plata:fmt(st.robbed)};
+  if(st.mala==='chorro')return F(st.robbed?HL.chorro:HL.chorroNada,v);
+  if(st.mala==='pedo')return F(HL.pedo,v);
+  if(st.rada==='ok')return F(HL.radaBien,v);
+  if(st.rada==='fail')return F(HL.radaMal,v);
+  if(st.rada==='miss')return F(HL.radaSeFue,v);
   if(st.famoso==='ok')return F(HL.famosoBien,v);
   if(st.famoso==='fail')return F(HL.famosoMal,v);
   if(st.famoso==='miss')return F(HL.famosoSeFue,v);
   if(st.hamster==='caught')return F(HL.hamsterAtrapado,v);
   if(st.hamster==='escaped')return F(HL.hamsterSuelto,v);
-  if(st.ev==='luz')return F(HL.luz,v);
+  if(st.mala==='luz')return F(HL.luz,v);
   if(st.ev==='murga')return F(HL.murga,v);
   if(st.ev==='viento')return F(HL.viento,v);
   if(st.fail)return F(HL.fracaso,v);
@@ -1391,7 +1477,8 @@ function endDay(){
   if(paid<wages)tips.push(C.sueldos);
   const miss=SK.filter(s=>D.P[s]===0&&st.req[s]>=2).sort((a,b)=>st.req[b]-st.req[a])[0];
   if(miss)tips.push(F(C.estiloFalta,{n:st.req[miss],estilo:`<b>${STY[miss].n}</b>`}));
-  if(st.angry>=2&&G.staff.length<LOCS[G.loc].chairs-1)tips.push(C.contratar);
+  if(st.robbed)tips.push(C.chorro);
+  if(st.angry-st.olor>=2&&G.staff.length<LOCS[G.loc].chairs-1)tips.push(C.contratar);
   const nx=LOCS[G.loc+1];
   if(nx&&G.stars>=nx.stars&&G.money>=nx.cost)tips.push(F(C.mudarse,{lugar:`<b>${nx.s}</b>`}));
   if(G.staff.length===0&&dayN===1)tips.push(C.brian);
@@ -1409,6 +1496,7 @@ function renderSummary(){
         <span>${RS.tremendos}</span><span>${st.great}</span>
         <span>${RS.enojados}</span><span>${st.angry}</span>
         <span>${RS.ganaste}</span><span>${fmt(st.earned)}</span>
+        ${st.robbed?`<span>${RS.robaron}</span><span>-${fmt(st.robbed)}</span>`:''}
         <span>${RS.sueldos}</span><span>-${fmt(wages)}</span>
         <span>${RS.tenes}</span><span>${fmt(G.money)}</span>
       </div>
@@ -1452,6 +1540,24 @@ const muteBtn=document.getElementById('mute'), muteImg=document.getElementById('
 function setMute(){muteImg.src=IMG[musicOn?'sndOn':'sndOff'];if(master)master.gain.value=musicOn?.6:0;try{localStorage.setItem(SAVE+'-mute',musicOn?'0':'1');}catch(e){}}
 muteBtn.addEventListener('pointerdown',e=>e.stopPropagation());
 muteBtn.addEventListener('click',e=>{e.stopPropagation();audioInit();musicOn=!musicOn;setMute();});
+// Pantalla completa. Casi todos los navegadores la soportan; el iPhone no, y ahí los botones no aparecen.
+// En Android, además, pone el celu acostado.
+const docEl=document.documentElement, fsBtn=document.getElementById('fs'), fsImg=document.getElementById('fsImg'), rotFs=document.getElementById('rotFs');
+const fsOk=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+const fsNow=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function setFs(){fsImg.src=IMG[fsNow()?'fsOff':'fsOn'];fsBtn.setAttribute('aria-label',TX.pantallaCompleta);fsBtn.title=TX.pantallaCompleta;}
+function toggleFS(){
+  if(fsNow()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  const r=(docEl.requestFullscreen||docEl.webkitRequestFullscreen).call(docEl);
+  if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});
+}
+if(fsOk){
+  fsBtn.hidden=false;rotFs.hidden=false;rotFs.textContent=TX.pantallaCompleta;
+  fsBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+  fsBtn.addEventListener('click',e=>{e.stopPropagation();toggleFS();fsBtn.blur();});
+  rotFs.addEventListener('click',toggleFS);
+  document.addEventListener('fullscreenchange',setFs);document.addEventListener('webkitfullscreenchange',setFs);
+}
 // impide el zoom con doble toque en iOS
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -1460,6 +1566,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 buildIcons();
 makeImgs();
 setMute();
+setFs();
 showTitle();
 requestAnimationFrame(loop);
 </script>

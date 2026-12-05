@@ -1,0 +1,14 @@
+#!/bin/sh
+# Antes de cada commit: si cambió un archivo .js, cambia el número ?v= con que lo cargan los HTML
+# de la misma carpeta. Así el navegador baja el archivo nuevo en vez de usar el viejo guardado.
+# Se activa una sola vez con:  git config core.hooksPath .githooks
+v=$(date +%Y%m%d%H%M%S)
+git diff --cached --name-only --diff-filter=ACM -- '*.js' | while read -r js; do
+  dir=$(dirname "$js"); name=$(basename "$js")
+  for html in "$dir"/*.html; do
+    [ -f "$html" ] && grep -q "$name?v=" "$html" || continue
+    perl -pi -e "s/\Q$name\E\?v=[^\"']*/$name?v=$v/g" "$html"
+    git add "$html"
+    echo "cache: $html ahora carga $name?v=$v"
+  done
+done
