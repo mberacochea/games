@@ -77,6 +77,12 @@
       <p>Abrí una peluquería en la Feria de Tristán Narvaja. Lo que comprás decide el estilo del local. Contratá a un pulpo peluquero y llegá hasta Punta del Este.</p>
       <div class="tags"><span class="tag">SIMULADOR</span><span class="tag p">GUARDA LA PARTIDA</span></div>
     </a>
+    <a class="card" href="maya-asesina/">
+      <canvas class="thumb" width="96" height="54" data-art="maya" aria-hidden="true"></canvas>
+      <h2><svg class="cur" viewBox="0 0 7 7" aria-hidden="true"><path d="M0 0h2v1h2v1h2v1h1v1H6v1H4v1H2v1H0z"/></svg>Maya Asesina</h2>
+      <p>Maya se soltó de la correa y el gallinero está abierto. Atrapá gallinas antes que los zorros y las comadrejas. ¡Maya NOOO!</p>
+      <div class="tags"><span class="tag">ACCIÓN 3D</span><span class="tag p">PROTOTIPO</span></div>
+    </a>
   </div>
 
   <footer>
@@ -144,6 +150,26 @@ function art(cv){
     // tijera
     spr(78,6,["kk.....kk","k.k...k.k","kk.k.k.kk","....k....","...k.k...","..w...w..",".w.....w.","w.......w"],{k:'#e8453c',w:'#dfe6ea'});
     rect(88,4,1,3,'#fff');rect(87,5,3,1,'#fff');
+  }
+
+  if(cv.dataset.art==='maya'){
+    ['#5c9af8','#74b2fc','#8fd0ff'].forEach((c,i)=>rect(0,i*10,96,10,c));
+    rect(0,30,96,24,'#58b848');rect(0,30,96,1,'#7cd860');
+    for(let i=0;i<22;i++)rect(i*37%96,34+i*7%19,1,2,'#2e8a3e');
+    // gallinero
+    rect(4,14,24,18,'#c8463a');for(let i=0;i<7;i++)rect(2+i,14-i,28-i*2,1,'#6e4430');
+    rect(12,21,8,11,'#fffaf0');rect(13,22,6,10,'#2a1a22');
+    // cerco
+    rect(30,25,66,1,'#fffaf0');rect(30,28,66,1,'#fffaf0');for(let x=32;x<96;x+=8)rect(x,23,2,8,'#f4efe2');
+    // Maya corriendo, con pretal verde
+    spr(22,26,["........................tt...","t......................ttttt.","tt....................tttkttt","dt...................dtttttkk","tt..................ddttttkkk",
+      ".tt.................dgttkkkk.",".ttttttttttttttttttgggtt.pp..","..ttttdddddddgtttttgggt...p..","..tttttttttttgttttgggg.......","..tttttttttttgtttggggw.......",
+      "..tttttttttttgttwwwww........",".ttttt..........tttttt.......","ttt..tt..........tt.ttt......","tt....tt..........tt..tt.....","ww.....ww..........ww..ww...."],
+      {t:'#d39a56',d:'#7d5a3a',k:INK,g:'#1f7a55',p:'#f0849a',w:'#fbf3e4'});
+    // gallina que escapa y plumas
+    spr(64,30,[".........rr..","........www..","w.......wkwoo","ww.....www.r.","wwwwwwwwww...",".wwWWWwwww...",".wwwWWwww....","..wwwwww.....","...o..o......","..oo.oo......"],
+      {w:'#fdfaf2',W:'#d8d0c0',r:'#e8302a',k:INK,o:'#f5a623'});
+    [[56,28],[60,36],[58,43],[80,26],[54,34]].forEach(([x,y])=>{rect(x,y,2,1,'#fff');rect(x+1,y-1,1,1,'#fff');});
   }
 }
 document.querySelectorAll('canvas[data-art]').forEach(art);

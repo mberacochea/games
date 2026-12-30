@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Maya Asesina</title>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1a1028;--white:#f0f0f8;--yellow:#f8d030;--red:#e8453c;--green:#1f7a55;--px:"Press Start 2P",monospace;--body:"Jersey 10",monospace}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;color:var(--white);font:24px/1.1 var(--body);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #hud{position:fixed;left:14px;right:14px;top:12px;display:flex;gap:18px;align-items:flex-start;pointer-events:none;font:16px/1.3 var(--px);text-shadow:3px 3px 0 var(--ink)}
+  #hud small{display:block;font:20px/1 var(--body);color:#fff}
+  #left.low{color:#ff8a7a}
+  #mission{position:fixed;left:14px;top:62px;max-width:60vw;font-size:21px;pointer-events:none;text-shadow:2px 2px 0 var(--ink)}
+  #mission.ok{color:#8df09a}
+  #thief{position:fixed;left:0;top:0;pointer-events:none;font:13px/1 var(--px);color:#ffb14a;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap}
+  #intro{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
+  #intro strong{display:block;font:18px/1.5 var(--px);color:var(--yellow)}
+  #combo{color:var(--yellow)}
+  #tools{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+  button{font:22px/1 var(--body);color:var(--ink);background:var(--yellow);border:3px solid var(--ink);box-shadow:inset -3px -3px 0 #b8860b,inset 3px 3px 0 #fff6b0;padding:9px 12px;cursor:pointer;touch-action:manipulation}
+  button:focus-visible{outline:3px solid #fff}
+  #no,#pops{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .no{position:absolute;left:50%;top:27%;white-space:nowrap;font:min(calc(7.4vw*var(--s)),calc(76px*var(--s)))/1 var(--px);color:var(--red);
+    -webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;text-shadow:.08em .1em 0 var(--ink);animation:no 1.25s both}
+  .no.bien{color:#4fd06a}
+  @keyframes no{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(.2);opacity:0}10%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.18);opacity:1}
+    18%,70%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1);opacity:1}100%{transform:translate(-50%,-150%) rotate(var(--r)) scale(.9);opacity:0}}
+  .pop{position:absolute;left:0;top:0;font:16px/1.2 var(--px);white-space:nowrap;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7vh 16px 5vh;text-align:center;pointer-events:none}
+  .screen>*{pointer-events:auto}
+  h1{margin:0;font:min(9vw,76px)/1.2 var(--px);color:var(--red);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;text-shadow:.06em .08em 0 var(--ink)}
+  .box{background:#16207aee;border:4px solid var(--white);outline:4px solid var(--ink);padding:16px 22px;max-width:640px}
+  .box p{margin:0 0 12px}
+  .box b{color:var(--yellow);font-weight:400}
+  .big{font-size:32px;padding:12px 26px}
+  #panel{position:fixed;right:14px;top:74px;width:min(330px,calc(100vw - 28px));max-height:calc(100vh - 90px);overflow:auto;background:#16207af2;border:4px solid var(--white);outline:4px solid var(--ink);padding:12px 14px;font-size:20px;z-index:5}
+  #panel label{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin-bottom:8px}
+  #panel input[type=range]{grid-column:1/3;width:100%;accent-color:var(--yellow)}
+  #panel input[type=checkbox]{width:20px;height:20px;accent-color:var(--yellow)}
+  #panel output{color:var(--yellow)}
+  #panel .row{display:flex;gap:8px;margin-top:10px}
+  #touch{position:fixed;right:18px;bottom:22px;display:none;gap:14px;align-items:flex-end}
+  #touch button{border-radius:50%;width:92px;height:92px;padding:0;touch-action:none}
+  #touch #tBark{width:74px;height:74px;font-size:19px}
+  #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border:4px solid #fff9;border-radius:50%;background:#0003;pointer-events:none}
+  #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fffc}
+  #ver{position:fixed;left:10px;bottom:6px;font-size:16px;opacity:.75;pointer-events:none;text-shadow:2px 2px 0 var(--ink)}
+  @media (max-width:600px){#hud{font-size:12px;gap:10px}#tools{flex-direction:column}#tools button{font-size:18px;padding:7px 8px}#intro{bottom:auto;top:62vh}.box{font-size:20px;padding:12px 14px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="pops"></div>
+<div id="no" role="status"></div>
+<div id="hud">
+  <div><small>Puntos</small><span id="pts">0</span></div>
+  <div><small>Quedan</small><span id="left">0</span></div>
+  <div><small>Robadas</small><span id="stolen">0</span></div>
+  <div id="combo"></div>
+  <div id="tools"><button id="bCfg">Ajustes</button><button id="bMute">Ladrido: sí</button></div>
+</div>
+<div id="mission"></div>
+<div id="thief" hidden>¡LADRÓN!</div>
+<div id="intro" class="box" hidden></div>
+<div id="panel" hidden></div>
+<div id="touch"><button id="tBark">Ladrar</button><button id="tBite">Morder</button></div>
+<div id="stick" hidden><i></i></div>
+<div class="screen" id="start">
+  <h1>MAYA<br>ASESINA</h1>
+  <div class="box">
+    <p id="help"><b>Flechas o WASD</b> correr · <b>Espacio</b> morder · <b>E</b> ladrar · <b>P</b> pausa</p>
+    <p>Llegá a la meta de puntos antes de que se acaben las gallinas. Los zorros y las comadrejas también tienen hambre: mordelos o ladrales para que suelten la presa.</p>
+    <button class="big" id="bStart">Soltar a Maya</button>
+  </div>
+</div>
+<div class="screen" id="end" hidden>
+  <h1 id="eTitle" style="font-size:min(6vw,46px)"></h1>
+  <div class="box"><p id="eText"></p><button class="big" id="bAgain">Otra vez</button></div>
+</div>
+<div class="screen" id="pause" style="justify-content:center" hidden><h1>PAUSA</h1></div>
+<div id="ver"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+// =====================================================================
+//  MAYA ASESINA — prototipo en 3D con three.js
+//  Mapa del código: 1 Ajustes · 2 Escena · 3 Modelos · 4 Plumas y textos
+//                   5 Sonido · 6 Controles · 7 Partida · 8 Actualización · 9 Bucle
+//  Todos los modelos miran hacia +z. La dirección de un ángulo a es (sin a, cos a).
+// =====================================================================
+import * as T from 'three';
+const BUILD='2026-12-30T16:43:09Z';
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('ver').textContent='Versión: '+BUILD;
+
+// ------------------------------------------------------------------ 1. Ajustes (panel en vivo)
+// clave: [texto, valor inicial, mínimo, máximo, paso]. Un valor inicial true/false crea una casilla.
+const DEFS={
+  velMaya:['Velocidad de Maya',9,4,18,.5],
+  embestida:['Fuerza de la mordida',17,8,35,1],
+  gallinas:['Cantidad de gallinas',14,1,40,1],
+  velGallina:['Velocidad de las gallinas',6.5,1,14,.5],
+  miedo:['Distancia de susto',6,0,15,.5],
+  velHumano:['Velocidad del humano',4.5,0,12,.5],
+  velZorro:['Velocidad del zorro',7.5,2,14,.5],
+  velComadreja:['Velocidad de la comadreja',5,1,12,.5],
+  ladrones:['Segundos entre ladrones',7,2,40,1],
+  especiales:['Gallinas especiales (%)',30,0,100,5],
+  meta:['Meta de puntos (%)',100,25,300,25],
+  nivel:['Nivel inicial',1,1,8,1],
+  tocar:['Matar con solo tocar',false],
+  gallo:['Gallo enojado',true],
+  humano:['Humano con correa',true],
+  fantasmas:['Fantasmas de gallina',true],
+  zorros:['Zorros',true],
+  comadrejas:['Comadrejas',true],
+};
+const CFG={};
+const resetCfg=()=>{for(const k in DEFS)CFG[k]=DEFS[k][1];};
+resetCfg();
+const saved=store.get('maya.cfg');
+if(saved)for(const k in DEFS)if(typeof saved[k]===typeof DEFS[k][1])CFG[k]=saved[k];
+function buildPanel(){
+  const p=$('panel');p.textContent='';
+  for(const k in DEFS){
+    const [name,def,min,max,step]=DEFS[k],l=document.createElement('label'),i=document.createElement('input');
+    l.append(name);
+    if(typeof def==='boolean'){i.type='checkbox';i.checked=CFG[k];i.onchange=()=>{CFG[k]=i.checked;store.set('maya.cfg',CFG);i.blur();};l.append(i);}
+    else{
+      const o=document.createElement('output');o.textContent=CFG[k];
+      Object.assign(i,{type:'range',min,max,step,value:CFG[k]});
+      i.oninput=()=>{CFG[k]=+i.value;o.textContent=i.value;store.set('maya.cfg',CFG);};
+      i.onchange=()=>i.blur();
+      l.append(o,i);
+    }
+    p.append(l);
+  }
+  const row=document.createElement('div'),r=document.createElement('button'),c=document.createElement('button');
+  row.className='row';r.textContent='Restablecer';c.textContent='Copiar ajustes';
+  r.onclick=()=>{resetCfg();store.set('maya.cfg',CFG);buildPanel();};
+  c.onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(CFG));c.textContent='Copiado';}catch{c.textContent='No se pudo copiar';}c.blur();};
+  row.append(r,c);p.append(row);
+}
+buildPanel();
+
+// ------------------------------------------------------------------ 2. Escena
+const YARD=24;                       // medio lado del patio
+const renderer=new T.WebGLRenderer({canvas:$('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene();
+scene.background=new T.Color('#8fd0ff');scene.fog=new T.Fog('#b5e0ff',45,95);
+const cam=new T.PerspectiveCamera(55,1,.1,150);
+const sky=new T.HemisphereLight('#e8f6ff','#6f9a3c',1.7);scene.add(sky);
+const sun=new T.DirectionalLight('#fff0c8',2.6);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.04;
+Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:80});
+scene.add(sun,sun.target);
+function setNight(on){
+  scene.background.set(on?'#141c48':'#8fd0ff');scene.fog.color.set(on?'#1c2656':'#b5e0ff');scene.fog.near=on?14:45;scene.fog.far=on?60:95;
+  sky.intensity=on?.75:1.7;sky.color.set(on?'#8ea4ff':'#e8f6ff');sun.intensity=on?1.1:2.6;sun.color.set(on?'#a9bcff':'#fff0c8');
+}
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:55;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+// Sombreado de dibujito: tres tonos.
+const ramp=new T.DataTexture(new Uint8Array([120,190,255]),3,1,T.RedFormat);ramp.needsUpdate=true;
+const mats={};
+const mat=c=>mats[c]??=new T.MeshToonMaterial({color:c,gradientMap:ramp});
+const geo={
+  sph:new T.SphereGeometry(1,20,14),box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(1,1,1,12),cone:new T.ConeGeometry(1,1,12),
+  roof:new T.CylinderGeometry(1,1,1,3),ico:new T.IcosahedronGeometry(1,1),tor:new T.TorusGeometry(1,.1,8,28),
+};
+function add(parent,g,color,pos,scale,rot){
+  const m=new T.Mesh(geo[g]||g,mat(color));
+  m.position.set(...pos);if(scale)Array.isArray(scale)?m.scale.set(...scale):m.scale.setScalar(scale);if(rot)m.rotation.set(...rot);
+  m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+}
+const pivot=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;};
+const capsule=(r,l)=>new T.CapsuleGeometry(r,l,6,14);
+
+const solids=[];                     // obstáculos redondos {x,z,r}
+{
+  const ground=new T.Mesh(new T.CircleGeometry(110,40),mat('#7cc44a'));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  // manchas de pasto y tierra
+  for(let i=0;i<34;i++){const m=new T.Mesh(new T.CircleGeometry(rnd(1,3.6),14),mat(pick(['#88d054','#70b842','#92d660'])));
+    m.rotation.x=-Math.PI/2;m.position.set(rnd(-YARD,YARD),.004+i*.0006,rnd(-YARD,YARD));m.receiveShadow=true;scene.add(m);}
+  const dirt=new T.Mesh(new T.CircleGeometry(5,24),mat('#c99a5e'));dirt.rotation.x=-Math.PI/2;dirt.position.set(0,.035,-16.5);dirt.receiveShadow=true;scene.add(dirt);
+  // matas de pasto
+  const o=new T.Object3D(),tufts=new T.InstancedMesh(new T.ConeGeometry(.05,.4,3),mat('#4f9e34'),1500);
+  for(let i=0;i<1500;i++){o.position.set(rnd(-40,40),.15,rnd(-40,40));o.rotation.set(rnd(-.35,.35),rnd(0,6),rnd(-.35,.35));o.scale.setScalar(rnd(.5,1.3));o.updateMatrix();tufts.setMatrixAt(i,o.matrix);}
+  tufts.receiveShadow=true;scene.add(tufts);
+  // cerco
+  const F=YARD+.6;
+  for(const [x,z,rot] of [[0,F,0],[0,-F,0],[F,0,1],[-F,0,1]]){
+    const g=pivot(scene,x,0,z);g.rotation.y=rot*Math.PI/2;
+    for(let i=-F;i<=F;i+=2.46)add(g,'box','#f4efe2',[i,.65,0],[.2,1.3,.14]);
+    for(const y of [.45,.95])add(g,'box','#fffaf0',[0,y,0],[F*2,.14,.08]);
+  }
+  // árboles
+  const tree=(x,z,s)=>{const g=pivot(scene,x,0,z);g.scale.setScalar(s);
+    add(g,'cyl','#6b4a32',[0,1.5,0],[.32,3,.32]);
+    const c=pick(['#3f8f3a','#4da044','#357f3c']);
+    add(g,'ico',c,[0,3.9,0],1.7);add(g,'ico',c,[1,3.3,.4],1.15);add(g,'ico',c,[-.9,3.4,-.4],1.2);};
+  for(const [x,z,s] of [[-14,8,1],[15,-7,1.1],[11,14,.9]]){tree(x,z,s);solids.push({x,z,r:.5*s});}
+  for(let i=0;i<34;i++){const a=i/34*Math.PI*2;const d=rnd(41,56);tree(Math.sin(a)*d,Math.cos(a)*d,rnd(1.3,2.2));}
+  // fardos
+  for(const [x,z,a] of [[-9,-6,.4],[7,2,1.2],[-4,14,2.2],[17,5,.2]]){
+    const g=pivot(scene,x,.85,z);g.rotation.y=a;add(g,'cyl','#e6c14e',[0,0,0],[.85,1.5,.85],[0,0,Math.PI/2]);
+    for(const s of [-1,1])add(g,'cyl','#c79a30',[s*.755,0,0],[.5,.02,.5],[0,0,Math.PI/2]);
+    solids.push({x,z,r:1.05});}
+  // gallinero
+  const h=pivot(scene,0,0,-21);
+  add(h,'box','#c8463a',[0,1.5,0],[5,2.4,3]);add(h,'roof','#6e4430',[0,3.2,0],[1.35,5.8,2.35],[0,0,Math.PI/2]);
+  add(h,'box','#2a1a22',[0,.95,1.5],[1.3,1.4,.06]);for(const s of [-1,1])add(h,'box','#fffaf0',[s*.72,.95,1.52],[.14,1.5,.1]);add(h,'box','#fffaf0',[0,1.7,1.52],[1.58,.14,.1]);
+  for(const s of [-1,1]){add(h,'box','#bfe8ff',[s*1.75,1.7,1.5],[.8,.8,.06]);add(h,'box','#fffaf0',[s*1.75,1.7,1.54],[.8,.08,.04]);add(h,'box','#fffaf0',[s*1.75,1.7,1.54],[.08,.8,.04]);}
+  for(const x of [-1.6,0,1.6])solids.push({x,z:-21,r:1.75});
+}
+
+// ------------------------------------------------------------------ 3. Modelos
+function makeMaya(){
+  const TAN='#d39a56',LIGHT='#ecc68e',DARK='#33262a',WHITE='#fbf3e4',GREEN='#1f7a55',GREEN2='#2f9a6c';
+  const root=new T.Group(),b=pivot(root,0,0,0);          // b sube, baja y se inclina
+  add(b,capsule(.27,.6),TAN,[0,.8,-.12],null,[Math.PI/2,0,0]);
+  add(b,'sph',TAN,[0,.8,.3],[.31,.35,.33]);
+  add(b,'sph',TAN,[0,.8,-.45],[.28,.29,.28]);
+  add(b,'sph','#a5723c',[0,.98,-.15],[.17,.12,.5]);      // lomo más oscuro
+  // pretal verde
+  add(b,'sph',GREEN,[0,.8,.335],[.265,.34,.335]);
+  add(b,'sph',WHITE,[0,.62,.36],[.22,.2,.27]);
+  add(b,'box',GREEN2,[0,.86,.655],[.1,.34,.05],[-.25,0,0]);
+  add(b,'tor',GREEN2,[0,.8,.02],[.295,.3,.55]);
+  add(b,'tor',GREEN,[0,1.04,.4],[.235,.235,.55],[-1.0,0,0]);
+  add(b,'box',GREEN,[0,1.1,.16],[.13,.06,.36]);
+  const ring=pivot(b,0,1.15,.05);add(ring,'tor','#d8dde2',[0,0,0],.05);
+  // cuello con el pelo oscuro
+  add(b,capsule(.185,.25),TAN,[0,1.12,.5],null,[.55,0,0]);
+  add(b,'sph','#5d4636',[0,1.17,.38],[.17,.2,.13],[.5,0,0]);
+  // cabeza
+  const head=pivot(b,0,1.42,.64);
+  add(head,'sph',TAN,[0,0,0],[.245,.225,.25]);
+  add(head,'sph',LIGHT,[0,-.07,.06],[.215,.16,.22]);
+  add(head,capsule(.112,.17),TAN,[0,-.035,.29],[1.05,1,.85],[Math.PI/2,0,0]);
+  add(head,'sph',DARK,[0,-.045,.405],[.108,.092,.09]);
+  add(head,'sph','#0f0c10',[0,.015,.475],[.06,.045,.04]);
+  for(const s of [-1,1]){
+    add(head,'sph',DARK,[s*.115,.055,.195],[.058,.046,.04],[0,s*.4,0]);
+    add(head,'sph','#4a2a18',[s*.12,.057,.222],.03);
+    add(head,'sph','#ffffff',[s*.112,.072,.25],.011);
+    add(head,'sph',LIGHT,[s*.1,.125,.185],[.045,.018,.03],[0,0,s*-.25]);
+  }
+  const jaw=pivot(head,0,-.1,.13);
+  add(jaw,'sph',DARK,[0,-.02,.14],[.092,.035,.17]);
+  add(jaw,'sph',LIGHT,[0,-.04,.1],[.085,.035,.14]);
+  for(const s of [-1,1])add(jaw,'cone','#fff',[s*.055,.03,.25],[.012,.045,.012]);
+  const tongue=pivot(jaw,0,.012,.12);
+  add(tongue,'sph','#f0849a',[0,0,.12],[.06,.018,.16]);
+  add(tongue,'sph','#f0849a',[0,-.045,.27],[.058,.065,.02],[-.25,0,0]);
+  // orejas de avioncito
+  const ears=[-1,1].map(s=>{
+    const e=pivot(head,s*.18,.13,-.03);
+    const o=pivot(e,0,0,0);o.rotation.z=-s*1.3;
+    add(o,'cone','#c0843f',[0,.15,0],[.13,.34,.045]);
+    add(o,'cone','#8a5a50',[0,.14,.022],[.085,.25,.035]);
+    return e;});
+  // patas con medias blancas
+  const legs=[[-1,.36],[1,.36],[-1,-.46],[1,-.46]].map(([s,z])=>{
+    const l=pivot(b,s*.18,.68,z);
+    if(z<0)add(l,'sph',TAN,[0,.02,0],[.13,.22,.18]);
+    add(l,capsule(.078,.42),TAN,[0,-.28,0]);
+    add(l,'sph',WHITE,[0,-.58,.025],[.088,.1,.105]);
+    add(l,'sph',WHITE,[0,-.625,.06],[.092,.052,.12]);
+    return l;});
+  const tail=pivot(b,0,.95,-.68);
+  add(tail,capsule(.05,.34),TAN,[0,.17,-.1],null,[-.5,0,0]);
+  add(tail,capsule(.042,.18),'#7d5a3a',[0,.41,-.16],null,[.15,0,0]);
+  scene.add(root);
+  return {g:root,b,head,jaw,tongue,ears,legs,tail,ring};
+}
+
+const COLORS=[['#fdfaf2','#e6e0d2'],['#b8683a','#8a4826'],['#5b4a48','#3c3032'],['#eec06a','#c8923c']];
+// Gallinas especiales: colores, puntos y tamaño.
+const SPECIAL={
+  gallo:{colors:['#a8321f','#27424e'],pts:50,size:1.5},
+  dorada:{colors:['#ffcf1a','#fff08a'],pts:50,size:.85},      // rapidísima
+  picante:{colors:['#ff5a1c','#ffb02a'],pts:10,size:1},       // da turbo
+  gorda:{colors:['#fdf3f6','#f2c9d4'],pts:10,size:1.75},      // se desinfla al morderla
+};
+function makeChicken(kind,ghost){
+  const rooster=kind==='gallo',[c,w]=ghost?['#ffffff','#dff4ff']:SPECIAL[kind]?.colors||pick(COLORS);
+  const g=new T.Group(),b=pivot(g,0,.42,0);
+  add(b,'sph',c,[0,0,0],[.25,.25,.32]);
+  add(b,'sph',c,[0,.2,.2],[.14,.24,.14],[.3,0,0]);
+  const h=pivot(b,0,.42,.26);
+  add(h,'sph',c,[0,0,0],.135);
+  add(h,'cone','#f5a623',[0,-.01,.17],[.05,.14,.045],[Math.PI/2,0,0]);
+  for(const i of [-1,0,1])add(h,'sph','#e8302a',[0,.14-Math.abs(i)*.02,i*.065+.02],[.026,.055+(rooster?.04:0),.045]);
+  add(h,'sph','#e8302a',[0,-.12,.13],[.03,.055,.03]);
+  for(const s of [-1,1]){add(h,'sph','#fff',[s*.09,.035,.075],.052);add(h,'sph','#15101a',[s*.115,.035,.105],.026);
+    if(rooster)add(h,'box','#15101a',[s*.09,.1,.1],[.1,.025,.03],[0,0,s*.45]);}
+  const wings=[-1,1].map(s=>{const p=pivot(b,s*.22,.08,0);add(p,'sph',w,[s*.03,-.08,-.03],[.06,.15,.22]);return p;});
+  for(const i of [-1,0,1])add(b,'sph',w,[i*.07,.18+(rooster?.12:0),-.3],[.045,rooster?.3:.17,.08],[-.55,0,-i*.3]);
+  const legs=[];
+  if(!ghost)for(const s of [-1,1]){const l=pivot(g,s*.1,.26,0);add(l,'cyl','#f5a623',[0,-.12,0],[.02,.26,.02]);add(l,'box','#f5a623',[0,-.245,.05],[.1,.02,.15]);legs.push(l);}
+  else add(b,'tor','#ffe34d',[0,.72,.26],[.15,.15,.25],[Math.PI/2,0,0]);
+  if(!ghost)g.scale.setScalar(SPECIAL[kind]?.size||1);
+  scene.add(g);
+  return {g,b,h,wings,legs};
+}
+
+// Zorro y comadreja overa. La gallina robada cuelga de `mouth`.
+const EYE=new T.MeshBasicMaterial({color:'#ffe36a'});
+function makeRival(kind){
+  const g=new T.Group(),b=pivot(g,0,0,0),fox=kind==='zorro';
+  const C=fox?'#e2672a':'#8d8a90',W=fox?'#fff4e6':'#f6efe4',D=fox?'#2b1c20':'#3a3338',y=fox?.52:.33;
+  add(b,capsule(fox?.17:.2,fox?.5:.36),C,[0,y,-.05],null,[Math.PI/2,0,0]);
+  add(b,'sph',W,[0,y-.05,.22],[.14,.15,.17]);
+  const h=pivot(b,0,y+(fox?.24:.12),.42);
+  add(h,'sph',fox?C:W,[0,0,0],[.17,.155,.17]);
+  add(h,'cone',W,[0,-.04,.2],[.085,.28,.07],[Math.PI/2,0,0]);
+  add(h,'sph',fox?'#120d10':'#f08a9a',[0,-.035,.34],.036);
+  for(const s of [-1,1]){
+    if(fox){add(h,'cone',C,[s*.1,.2,-.02],[.065,.2,.04],[0,0,-s*.2]);add(h,'cone',D,[s*.115,.25,-.02],[.036,.11,.044],[0,0,-s*.2]);}
+    else{add(h,'sph',D,[s*.125,.14,-.03],[.07,.075,.025]);add(h,'sph',D,[s*.07,.04,.13],[.05,.045,.04]);}
+    const e=add(h,'sph','#fff',[s*.075,.045,.155],.026);e.material=EYE;add(h,'sph','#120d10',[s*.077,.045,.176],.013);
+  }
+  const legs=[[-1,.2],[1,.2],[-1,-.28],[1,-.28]].map(([s,z])=>{const l=pivot(b,s*.11,y-.06,z);add(l,'cyl',fox?D:'#6a666c',[0,-(y-.06)/2,0],[.042,y-.06,.042]);return l;});
+  const tail=pivot(b,0,y+.04,-.42);
+  if(fox){add(tail,'sph',C,[0,.02,-.26],[.12,.12,.32]);add(tail,'sph',W,[0,.03,-.52],[.075,.075,.13]);}
+  else add(tail,capsule(.026,.5),'#eba3a8',[0,.08,-.27],null,[Math.PI/2-.3,0,0]);
+  if(!fox)g.scale.setScalar(1.2);
+  scene.add(g);
+  return {g,b,h,legs,tail,mouth:pivot(h,0,-.12,.3)};
+}
+
+function makeHuman(){
+  const g=new T.Group(),SKIN='#e8b48c';
+  const legs=[-1,1].map(s=>{const l=pivot(g,s*.17,.95,0);add(l,capsule(.13,.6),'#3d5a99',[0,-.42,0]);add(l,'sph','#f4f4f4',[0,-.86,.08],[.15,.1,.24]);return l;});
+  add(g,capsule(.29,.45),'#f39a3d',[0,1.35,0],[1,1,.75]);
+  const h=pivot(g,0,2.08,0);
+  add(h,'sph',SKIN,[0,0,0],[.25,.28,.25]);
+  add(h,'sph','#fff27a',[0,.14,0],[.28,.17,.28]);add(h,'cyl','#fff27a',[0,.12,.12],[.36,.03,.4]);
+  for(const s of [-1,1]){add(h,'sph','#fff',[s*.09,.03,.21],.06);add(h,'sph','#15101a',[s*.09,.03,.26],.028);}
+  const mouth=add(h,'sph','#5a1a20',[0,-.13,.22],[.07,.03,.04]);
+  const arms=[-1,1].map(s=>{const a=pivot(g,s*.33,1.65,0);add(a,capsule(.085,.5),'#f39a3d',[0,-.28,0]);add(a,'sph',SKIN,[0,-.62,0],.1);return a;});
+  scene.add(g);
+  return {g,h,legs,arms,mouth,x:0,z:0,a:0,shock:0,rest:0,walk:0,say:0};
+}
+
+const maya=Object.assign(makeMaya(),{x:0,z:0,a:0,vx:0,vz:0,run:0,bite:0,biteCd:0,barkCd:0,stun:0,held:0,safe:0,mouth:0,turbo:0});
+const human=makeHuman();
+
+// Correa: cadena de puntos que Maya arrastra.
+const ROPE=Array.from({length:12},()=>({p:new T.Vector3(),o:new T.Vector3()}));
+const rope=new T.InstancedMesh(new T.CylinderGeometry(.022,.022,1,6),mat('#d8765e'),ROPE.length-1);
+rope.castShadow=true;rope.frustumCulled=false;scene.add(rope);
+const tmpV=new T.Vector3(),tmpO=new T.Object3D(),UP=new T.Vector3(0,1,0);
+function resetRope(){maya.g.updateMatrixWorld(true);maya.ring.getWorldPosition(tmpV);ROPE.forEach((r,i)=>{r.p.copy(tmpV);r.p.z-=i*.16;r.o.copy(r.p);});}
+function updateRope(dt){
+  maya.g.updateMatrixWorld(true);maya.ring.getWorldPosition(ROPE[0].p);
+  for(let i=1;i<ROPE.length;i++){const r=ROPE[i];tmpV.copy(r.p).sub(r.o).multiplyScalar(.9);r.o.copy(r.p);r.p.add(tmpV);r.p.y-=14*dt*dt;}
+  if(maya.held>0){human.g.updateMatrixWorld(true);human.arms[1].children[1].getWorldPosition(ROPE.at(-1).p);}
+  for(let k=0;k<8;k++)for(let i=1;i<ROPE.length;i++){
+    const a=ROPE[i-1].p,b=ROPE[i].p;tmpV.copy(b).sub(a);const d=tmpV.length()||.001,e=(d-.16)/d;
+    if(i===1)b.addScaledVector(tmpV,-e);else{a.addScaledVector(tmpV,e*.5);b.addScaledVector(tmpV,-e*.5);}
+    b.y=Math.max(b.y,.06);
+  }
+  for(let i=1;i<ROPE.length;i++){const a=ROPE[i-1].p,b=ROPE[i].p;tmpV.copy(b).sub(a);
+    tmpO.position.copy(a).addScaledVector(tmpV,.5);tmpO.scale.set(1,tmpV.length()+.02,1);tmpO.quaternion.setFromUnitVectors(UP,tmpV.normalize());tmpO.updateMatrix();rope.setMatrixAt(i-1,tmpO.matrix);}
+  rope.instanceMatrix.needsUpdate=true;
+}
+
+// ------------------------------------------------------------------ 4. Plumas, polvo y textos
+const NF=500,bits=Array.from({length:NF},()=>({life:0}));let nextBit=0;
+const bitMesh=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshToonMaterial({gradientMap:ramp}),NF);
+bitMesh.frustumCulled=false;scene.add(bitMesh);
+{const c=new T.Color('#fff');for(let i=0;i<NF;i++)bitMesh.setColorAt(i,c);}
+const tmpC=new T.Color();
+function bit(x,y,z,color,power,feather){
+  const i=nextBit;nextBit=(nextBit+1)%NF;const a=rnd(0,6.28),v=rnd(.2,1)*power;
+  Object.assign(bits[i],{x,y,z,vx:Math.sin(a)*v,vz:Math.cos(a)*v,vy:rnd(.3,1.2)*power,life:feather?rnd(1.4,3):.45,max:3,feather,rx:rnd(0,6),ry:rnd(0,6),s:feather?rnd(.7,1.4):rnd(.6,1.3)});
+  bitMesh.setColorAt(i,tmpC.set(color));bitMesh.instanceColor.needsUpdate=true;
+}
+function updateBits(dt){
+  bits.forEach((b,i)=>{
+    if(b.life>0){
+      b.life-=dt;const drag=Math.exp(-(b.feather?3:4)*dt);b.vx*=drag;b.vz*=drag;b.vy=b.feather?Math.max(b.vy*drag-5*dt,-1.1):b.vy*drag;
+      b.x+=(b.vx+(b.feather?Math.sin(b.life*6+b.rx)*.6:0))*dt;b.y=Math.max(.05,b.y+b.vy*dt);b.z+=b.vz*dt;
+      if(b.feather&&b.y>.06){b.rx+=dt*4;b.ry+=dt*3;}
+      const k=Math.min(1,b.life*3)*b.s;tmpO.position.set(b.x,b.y,b.z);tmpO.rotation.set(b.feather?b.rx:0,b.ry,0);
+      b.feather?tmpO.scale.set(.05*k,.015*k,.14*k):tmpO.scale.setScalar(.11*k);
+    }else{tmpO.position.set(0,-9,0);tmpO.scale.setScalar(0);}
+    tmpO.updateMatrix();bitMesh.setMatrixAt(i,tmpO.matrix);
+  });
+  bitMesh.instanceMatrix.needsUpdate=true;
+}
+// El grito. Con cada muerte seguida es un poco más grande.
+function mayaNo(combo){shoutText('Maya NOOO!',combo);}
+function shoutText(text,combo,cls=''){
+  const box=$('no');while(box.children.length>2)box.firstChild.remove();
+  const e=document.createElement('div');e.className='no '+cls;e.textContent=text;
+  e.style.setProperty('--s',Math.min(1+(combo-1)*.07,1.25));e.style.setProperty('--r',rnd(-7,7)+'deg');e.style.top=rnd(23,36)+'%';
+  e.onanimationend=()=>e.remove();box.append(e);
+}
+const pops=[];                       // textos pegados a un punto del mundo
+function pop(text,x,y,z,color='#fff',life=1){const e=document.createElement('div');e.className='pop';e.style.color=color;e.textContent=text;$('pops').append(e);pops.push({e,x,y,z,t:life});}
+function updatePops(dt){
+  for(let i=pops.length;i--;){const p=pops[i];p.t-=dt;p.y+=dt*.8;
+    if(p.t<=0){p.e.remove();pops.splice(i,1);continue;}
+    tmpV.set(p.x,p.y,p.z).project(cam);p.e.style.display=tmpV.z<1?'':'none';
+    p.e.style.transform=`translate(${(tmpV.x+1)*innerWidth/2}px,${(1-tmpV.y)*innerHeight/2}px) translate(-50%,-50%)`;p.e.style.opacity=Math.min(1,p.t*3);}
+}
+
+// ------------------------------------------------------------------ 5. Sonido: solo el ladrido
+let AC,master,muted=!!store.get('maya.mute');
+function audioInit(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination);}if(AC.state==='suspended')AC.resume();}
+// Un "guau": garganta (diente de sierra con aspereza) y aire (ruido) pasan por las resonancias de la boca,
+// que se abre y se cierra. p es el tono; 1 es un perro mediano.
+function woof(ac,out,t,p=1,vol=1){
+  const D=.2,N=Math.ceil(ac.sampleRate*D),buf=ac.createBuffer(1,N,ac.sampleRate),d=buf.getChannelData(0);
+  let ph=0,rough=0;
+  for(let i=0;i<N;i++){
+    const u=i/N;if(i%64===0)rough=rnd(-1,1);
+    const f=p*(230+290*Math.sin(Math.PI*Math.pow(u,.6)))*(1+rough*.045);     // el tono sube rápido y cae
+    ph=(ph+f/ac.sampleRate)%1;
+    const env=Math.min(1,u/.05)*Math.pow(1-u,1.5);
+    d[i]=((1-2*ph)*(.75+.25*Math.sin(2*Math.PI*i*75/ac.sampleRate))+rnd(-1,1)*(.3+.5*Math.exp(-u*25)))*env;
+  }
+  const src=ac.createBufferSource(),mix=ac.createGain(),clip=ac.createWaveShaper(),lp=ac.createBiquadFilter(),g=ac.createGain();
+  src.buffer=buf;
+  for(const [f0,f1,q,v] of [[480,950,2.2,1.5],[1000,1600,3,.95],[2700,2500,4,.35],[260,220,1.2,.55]]){
+    const b=ac.createBiquadFilter(),a=ac.createGain();b.type='bandpass';b.Q.value=q;a.gain.value=v;
+    b.frequency.setValueAtTime(f0*p,t);b.frequency.linearRampToValueAtTime(f1*p,t+D*.35);b.frequency.linearRampToValueAtTime(f0*.8*p,t+D);
+    src.connect(b).connect(a).connect(mix);
+  }
+  clip.curve=Float32Array.from({length:257},(_,i)=>Math.tanh((i/128-1)*2.2));clip.oversample='2x';
+  lp.type='lowpass';lp.frequency.value=4200;g.gain.value=vol*.6;
+  mix.connect(clip).connect(lp).connect(g).connect(out);
+  const echo=ac.createDelay(.3),eg=ac.createGain();echo.delayTime.value=.11;eg.gain.value=.12;g.connect(echo).connect(eg).connect(out);   // eco del patio
+  src.start(t);
+}
+function barkSound(){if(!AC||muted)return;const t=AC.currentTime+.01,p=rnd(.92,1.08);woof(AC,master,t,p,1);woof(AC,master,t+rnd(.25,.31),p*rnd(.94,1.03),.9);}
+const muteText=()=>$('bMute').textContent='Ladrido: '+(muted?'no':'sí');muteText();
+function toggleMute(){muted=!muted;store.set('maya.mute',muted);audioInit();master.gain.value=muted?0:.8;muteText();}
+
+// ------------------------------------------------------------------ 6. Controles
+const K={},joy={x:0,y:0,id:null,ox:0,oy:0},look={id:null,x:0};
+let camYaw=0;
+const MAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(MAP[e.code]){K[MAP[e.code]]=true;e.preventDefault();}
+  if(e.repeat)return;
+  if(e.code==='Space'||e.code==='Enter'){
+    if(S.mode==='play'){if(e.code==='Space'){bite();e.preventDefault();}}
+    else if(S.mode!=='pause'&&e.target.tagName!=='BUTTON'){e.preventDefault();advance();}
+  }
+  if(e.code==='KeyE'&&S.mode==='play')bark();
+  if(e.code==='KeyP')togglePause();
+});
+addEventListener('keyup',e=>{if(MAP[e.code])K[MAP[e.code]]=false;});
+const clearInput=()=>{for(const k in K)K[k]=false;joy.id=look.id=null;joy.x=joy.y=0;$('stick').hidden=true;};
+addEventListener('blur',clearInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode==='play')togglePause();});
+const cv=$('c');
+cv.addEventListener('pointerdown',e=>{
+  audioInit();
+  if(e.pointerType==='touch'&&e.clientX<innerWidth*.5&&joy.id===null){
+    Object.assign(joy,{id:e.pointerId,ox:e.clientX,oy:e.clientY});$('stick').hidden=false;$('stick').style.left=e.clientX+'px';$('stick').style.top=e.clientY+'px';$('stick').firstChild.style.transform='';
+  }else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;}
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===joy.id){let x=e.clientX-joy.ox,y=e.clientY-joy.oy;const d=Math.hypot(x,y),k=d>50?50/d:1;x*=k;y*=k;joy.x=x/50;joy.y=-y/50;$('stick').firstChild.style.transform=`translate(${x}px,${y}px)`;}
+  if(e.pointerId===look.id){camYaw-=(e.clientX-look.x)*.006;look.x=e.clientX;}
+});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{
+  if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('stick').hidden=true;}
+  if(e.pointerId===look.id)look.id=null;});
+if(matchMedia('(pointer:coarse)').matches){$('touch').style.display='flex';$('help').innerHTML='<b>Dedo a la izquierda</b> correr · <b>Morder</b> y <b>Ladrar</b> con los botones';}
+$('tBite').onpointerdown=e=>{e.preventDefault();if(S.mode==='play')bite();};
+$('tBark').onpointerdown=e=>{e.preventDefault();if(S.mode==='play')bark();};
+$('bStart').onclick=$('bAgain').onclick=e=>{e.currentTarget.blur();advance();};
+$('bCfg').onclick=e=>{e.currentTarget.blur();$('panel').hidden=!$('panel').hidden;};
+$('bMute').onclick=e=>{e.currentTarget.blur();toggleMute();};
+
+// ------------------------------------------------------------------ 7. Partida
+// Niveles. Se pasa al llegar a la meta; se pierde si se acaban las gallinas antes.
+const LEVELS=[
+  {name:'El gallinero',goal:200,stock:22,foxes:0,opos:1,mission:'huevos'},
+  {name:'Llegó el zorro',goal:350,stock:26,foxes:1,opos:1,mission:'zorro'},
+  {name:'Noche de ladrones',goal:500,stock:30,foxes:2,opos:1,twist:'noche',mission:'rescate'},
+  {name:'Gallinas locas',goal:650,stock:32,foxes:1,opos:2,twist:'locas',mission:'combo'},
+  {name:'Lluvia de gallinas',goal:800,stock:38,foxes:2,opos:2,twist:'lluvia',mission:'gallo'},
+];
+const MISSIONS={
+  huevos:['Que pongan huevos del susto',5],zorro:['Mordé al zorro',2],rescate:['Hacé que suelten gallinas robadas',2],
+  combo:['Llegá a un combo x5',5],gallo:['Mordé al gallo',2],gorda:['Desinflá gallinas gordas',3],dorada:['Atrapá gallinas doradas',2],
+};
+const TWIST={noche:'Es de noche y se ve poco.',locas:'Las gallinas corren y saltan más.',lluvia:'Las gallinas caen en paracaídas.'};
+function levelDef(n){
+  if(n<=LEVELS.length)return LEVELS[n-1];
+  const k=n-LEVELS.length;
+  return {name:'Gallinero salvaje',goal:800+100*k,stock:38+3*k,foxes:Math.min(4,2+(k>>1)),opos:2,twist:pick(Object.keys(TWIST)),mission:pick(Object.keys(MISSIONS))};
+}
+const S={mode:'title',t:0,level:1,def:LEVELS[0],goal:200,won:false,total:0,pts:0,kills:0,stolen:0,stock:0,combo:0,comboT:0,slow:0,shake:0,spawn:0,thief:0,cock:0,intro:0,endAt:0,prog:{},done:false};
+let birds=[],ghosts=[],eggs=[],rivals=[];
+const isHen=b=>b.kind!=='gallo';
+const carried=()=>rivals.filter(r=>r.prey).length;
+const hensLeft=()=>S.stock+birds.filter(isHen).length+carried();
+function henKind(){return Math.random()*100<CFG.especiales?pick(['gorda','gorda','dorada','picante']):'gallina';}
+function spawnBird(kind,x,z){
+  const m=makeChicken(kind),sky=isHen({kind})&&S.def.twist==='lluvia',coop=x===undefined&&!sky;
+  if(x===undefined){x=sky?rnd(-19,19):rnd(-.4,.4);z=sky?rnd(-14,19):-18.9;}
+  const b={...m,kind,size:SPECIAL[kind]?.size||1,x,z,y:sky?rnd(11,17):0,vy:coop?4:0,a:coop?rnd(-.8,.8):rnd(0,6.28),speed:0,panic:0,freeze:0,safe:0,balloon:0,t:coop?1:rnd(0,2),act:coop?'walk':'peck',step:rnd(0,6),charge:0,rest:3};
+  if(sky){b.chute=pivot(b.g,0,1.75,0);add(b.chute,'cone',pick(['#e8453c','#3a7be0','#f8d030','#b45ad0']),[0,0,0],[.75,.45,.75]);
+    for(const s of [-1,1])add(b.chute,'cyl','#ffffff',[s*.32,-.6,0],[.01,.95,.01],[0,0,-s*.55]);}
+  birds.push(b);
+}
+function clearField(){
+  for(const l of [birds,ghosts,rivals])for(const o of l)scene.remove(o.g);
+  for(const e of eggs)scene.remove(e);
+  birds=[];ghosts=[];rivals=[];eggs=[];
+}
+function populate(){
+  clearField();
+  while(birds.length<CFG.gallinas&&S.stock>0){const x=rnd(-20,20),z=rnd(-15,20);if(Math.hypot(x,z)>6){spawnBird(henKind(),x,z);S.stock--;}}
+}
+// Botón principal: empieza, repite el nivel o pasa al siguiente.
+function advance(){
+  if(S.mode==='end'&&$('end').hidden)return;     // evita reiniciar sin querer
+  if(S.mode==='title'){S.total=0;start(CFG.nivel);}
+  else start(S.won?S.level+1:S.level);
+}
+function start(n=1){
+  audioInit();clearInput();
+  const def=levelDef(n);
+  Object.assign(S,{mode:'play',level:n,def,goal:Math.round(def.goal*CFG.meta/100),won:false,pts:0,kills:0,stolen:0,stock:def.stock,combo:0,comboT:0,slow:0,shake:0,spawn:1,thief:5,cock:0,intro:3.5,prog:{},done:false});
+  Object.assign(maya,{x:0,z:0,a:Math.PI,vx:0,vz:0,bite:0,biteCd:.2,barkCd:0,stun:0,held:0,safe:2,turbo:0});
+  Object.assign(human,{x:3,z:21,a:Math.PI,shock:0,rest:3,say:0});
+  camYaw=Math.PI;setNight(def.twist==='noche');populate();resetRope();
+  $('start').hidden=$('end').hidden=true;
+  const box=$('intro'),h=document.createElement('strong');h.textContent=`Nivel ${n}: ${def.name}`;
+  box.replaceChildren(h,`Llegá a ${S.goal} puntos. ${TWIST[def.twist]||''}`);box.hidden=false;
+  hud();barkSound();
+}
+function finish(won){
+  S.mode='end';S.won=won;S.endAt=performance.now();clearInput();
+  $('intro').hidden=true;$('thief').hidden=true;
+  if(won)S.total+=S.pts;
+  const best=store.get('maya.total')||0,rec=S.total>best;if(rec)store.set('maya.total',S.total);
+  $('eTitle').textContent=won?pick(['¡Perra terrible!','Prontuario abierto','Enemiga del gallinero','¡Qué vergüenza, Maya!']):'Gallinero vacío';
+  const rob=S.stolen===1?'1 gallina':S.stolen+' gallinas';
+  $('eText').textContent=won?`Nivel ${S.level} superado con ${S.pts} puntos. Los ladrones se llevaron ${rob}. Total: ${S.total}. ${rec?'¡Récord nuevo!':`Récord: ${best}.`} Maya dice que fue el zorro.`
+    :`Hiciste ${S.pts} de ${S.goal} puntos. Los ladrones se llevaron ${rob}. Por una vez, Maya no fue la única culpable.`;
+  $('bAgain').textContent=won?'Siguiente nivel':'Intentar de nuevo';
+  const at=S.endAt;setTimeout(()=>{if(S.mode==='end'&&S.endAt===at)$('end').hidden=false;},1100);   // deja ver el último grito
+}
+function score(p,x,y,z){S.pts+=p;pop('+'+p,x,y,z,'#ffe27a');}
+function progress(id,n=1,max=false){          // avance de la misión del nivel
+  S.prog[id]=max?Math.max(S.prog[id]||0,n):(S.prog[id]||0)+n;
+  if(!S.done&&S.def.mission===id&&S.prog[id]>=MISSIONS[id][1]){S.done=true;score(50,maya.x,2.7,maya.z);pop('¡Misión cumplida!',maya.x,3.3,maya.z,'#8df09a',2);}
+}
+function togglePause(){
+  if(S.mode==='play'){S.mode='pause';clearInput();}else if(S.mode==='pause')S.mode='play';else return;
+  $('pause').hidden=S.mode!=='pause';
+}
+function hud(){
+  const n=hensLeft(),[txt,need]=MISSIONS[S.def.mission];
+  $('pts').textContent=S.pts+'/'+S.goal;$('left').textContent=n;$('left').className=n<6?'low':'';$('stolen').textContent=S.stolen;
+  $('combo').textContent=S.combo>1?'x'+S.combo:'';
+  $('mission').textContent=S.done?'Misión cumplida':`Misión (+50): ${txt} ${Math.min(need,S.prog[S.def.mission]||0)}/${need}`;$('mission').className=S.done?'ok':'';
+}
+function bite(){
+  if(maya.biteCd>0||maya.stun>0||maya.held>0)return;
+  maya.bite=.3;maya.biteCd=.55;maya.mouth=1;
+}
+function bark(){
+  if(maya.barkCd>0||maya.held>0)return;
+  maya.barkCd=3;maya.mouth=1;barkSound();pop('¡GUAU!',maya.x,2.2,maya.z,'#ffe27a');
+  for(const b of birds){
+    if(b.kind==='gallo'||b.y>1||b.balloon||Math.hypot(b.x-maya.x,b.z-maya.z)>7)continue;
+    progress('huevos');
+    b.freeze=1.3;b.vy=3.5;                                   // del susto pone un huevo
+    const e=add(scene,'sph','#fff6e6',[b.x-Math.sin(b.a)*.35,.11,b.z-Math.cos(b.a)*.35],[.09,.12,.09]);eggs.push(e);
+    if(eggs.length>40)scene.remove(eggs.shift());
+  }
+  for(const q of rivals){
+    if(q.state==='fly'||q.state==='dead'||Math.hypot(q.x-maya.x,q.z-maya.z)>8)continue;
+    drop(q);
+    if(q.kind==='zorro'){q.state='flee';pop('¡Rajemos!',q.x,1.5,q.z,'#ffb14a');}
+    else{q.state='dead';q.t=3.5;pop('(se hace la muerta)',q.x,1.2,q.z,'#d8d4dc',2);}
+  }
+}
+function addCombo(){S.combo=Math.min(5,S.combo+1);S.comboT=2.5;progress('combo',S.combo,true);}
+function feathers(b,n){const c='#'+b.b.children[0].material.color.getHexString();for(let i=0;i<n;i++)bit(b.x,b.y+.5,b.z,i%4?c:'#ffffff',rnd(3,8),true);}
+function kill(b){
+  if(b.kind==='gorda'){                      // primera mordida: se desinfla y sale volando como un globo
+    b.kind='gallina';b.balloon=2.4;b.vy=0;feathers(b,14);score(20,b.x,2,b.z);pop('¡PFFFFF!',b.x,2.7,b.z,'#ffc4d6',1.4);progress('gorda');S.shake=calm?0:.15;return;
+  }
+  birds.splice(birds.indexOf(b),1);scene.remove(b.g);
+  S.kills++;addCombo();
+  score((SPECIAL[b.kind]?.pts||10)*S.combo,b.x,1.4,b.z);
+  if(b.kind==='gallo'){S.cock=12;progress('gallo');}
+  if(b.kind==='dorada')progress('dorada');
+  if(b.kind==='picante'){maya.turbo=6;pop('¡PICANTE! ¡TURBO!',maya.x,2.4,maya.z,'#ff8a3a',1.6);}
+  feathers(b,34);mayaNo(S.combo);
+  S.slow=.09;S.shake=calm?0:.3;human.shock=1.3;
+  if(CFG.fantasmas){const g=makeChicken('gallina',true);ghosts.push({...g,x:b.x,z:b.z,t:0});}
+}
+function spawnRival(kind){
+  const a=rnd(0,6.28),d=YARD+7,m=Math.max(Math.abs(Math.sin(a)),Math.abs(Math.cos(a)));
+  rivals.push({...makeRival(kind),kind,x:Math.sin(a)/m*d,z:Math.cos(a)/m*d,y:0,a:a+Math.PI,state:'hunt',prey:null,step:0,t:0,speed:0});
+}
+function drop(q){                            // suelta la gallina robada, que sale corriendo
+  const b=q.prey;if(!b)return;q.prey=null;
+  scene.add(b.g);b.g.rotation.set(0,0,0);
+  Object.assign(b,{x:clamp(q.x,-YARD+1,YARD-1),z:clamp(q.z,-YARD+1,YARD-1),y:.5,vy:4,panic:2,safe:3});birds.push(b);progress('rescate');
+}
+function hitRival(q){
+  drop(q);q.state='fly';q.t=1.6;q.vy=9;q.a=maya.a;addCombo();score(30,q.x,1.6,q.z);if(q.kind==='zorro')progress('zorro');
+  for(let i=0;i<12;i++)bit(q.x,.5,q.z,'#d8c090',4,false);
+  shoutText('¡Bien, Maya!',1,'bien');S.slow=.07;S.shake=calm?0:.25;
+}
+
+// ------------------------------------------------------------------ 8. Actualización
+function collide(e,r){                // saca a e de los obstáculos y del cerco
+  for(const s of solids){const dx=e.x-s.x,dz=e.z-s.z,d=Math.hypot(dx,dz)||.01,m=s.r+r;if(d<m){e.x=s.x+dx/d*m;e.z=s.z+dz/d*m;}}
+  const L=YARD-r;e.x=clamp(e.x,-L,L);e.z=clamp(e.z,-L,L);
+}
+function updateMaya(dt){
+  const m=maya;for(const k of ['bite','biteCd','barkCd','stun','safe','turbo'])m[k]=Math.max(0,m[k]-dt);
+  let ix=0,iy=0;
+  if(S.mode==='play'&&!m.held&&!m.stun){
+    ix=clamp((K.r?1:0)-(K.l?1:0)+joy.x,-1,1);iy=clamp((K.u?1:0)-(K.d?1:0)+joy.y,-1,1);
+    const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l;}
+  }
+  camYaw-=ix*1.7*dt;                  // la cámara gira junto con Maya
+  const s=Math.sin(camYaw),c=Math.cos(camYaw),v=CFG.velMaya*(m.turbo>0?1.45:1);
+  let tx=(s*iy-c*ix)*v,tz=(c*iy+s*ix)*v;
+  if(Math.hypot(ix,iy)>.1)m.a+=angDiff(Math.atan2(tx,tz),m.a)*Math.min(1,dt*13);
+  let k=7;
+  if(m.bite>0){tx=Math.sin(m.a)*CFG.embestida;tz=Math.cos(m.a)*CFG.embestida;k=30;}
+  if(m.stun>0)k=2;if(m.held>0){m.vx=m.vz=0;}
+  const f=1-Math.exp(-k*dt);m.vx+=(tx-m.vx)*f;m.vz+=(tz-m.vz)*f;
+  m.x+=m.vx*dt;m.z+=m.vz*dt;collide(m,.45);
+  const sp=Math.hypot(m.vx,m.vz);
+  // animación
+  m.run+=sp*dt*1.75;const amp=Math.min(1,sp/6),q=Math.sin(m.run),t=S.t;
+  m.legs.forEach((l,i)=>l.rotation.x=m.bite>0?(i<2?-1.2:1.1):Math.sin(m.run+(i<2?0:2.4)+(i%2)*.5)*amp*.95);
+  const hop=m.bite>0?Math.sin((1-m.bite/.3)*Math.PI)*.45:0;
+  m.b.position.y=Math.abs(q)*.13*amp+hop+(amp<.1?Math.sin(t*5)*.008:0);
+  m.b.rotation.x=m.bite>0?-.12:Math.cos(m.run)*.1*amp;m.b.rotation.z=m.stun>0?Math.sin(t*30)*.2:0;
+  m.g.position.set(m.x,0,m.z);m.g.rotation.y=m.a+(m.stun>0?m.stun*12:0);
+  m.mouth=Math.max(0,m.mouth-dt*3.5);
+  m.jaw.rotation.x=.28+Math.sin(t*9)*.06+m.mouth*.55;m.tongue.rotation.set(Math.sin(t*9)*.08,Math.sin(m.run*.5)*.3*amp,0);
+  m.tail.rotation.set(.1,0,Math.sin(t*(12+amp*8))*.6);
+  m.ears.forEach((e,i)=>{e.rotation.z=(i?1:-1)*(Math.sin(m.run*2)*.3*amp+Math.sin(t*2)*.04);e.rotation.y=(i?1:-1)*amp*.45;});
+  m.head.rotation.set(-m.b.rotation.x*.7-.04,Math.sin(t*.9)*.15*(1-amp),amp<.1?Math.sin(t*.7)*.09:0);
+  if(m.turbo>0&&Math.random()<dt*60)bit(m.x-Math.sin(m.a)*.7,.5,m.z-Math.cos(m.a)*.7,pick(['#ff5a1c','#ffb02a','#ffe36a']),2,false);
+  if(sp>6&&Math.random()<dt*22)bit(m.x-Math.sin(m.a)*.5,.1,m.z-Math.cos(m.a)*.5,'#d8c090',1.2,false);
+}
+function updateBalloon(b,dt){               // gallina desinflándose: vuela sin rumbo y se achica
+  b.balloon=Math.max(0,b.balloon-dt);const u=b.balloon/2.4;
+  b.a+=Math.sin(S.t*7+b.step)*9*dt;b.x+=Math.sin(b.a)*12*dt;b.z+=Math.cos(b.a)*12*dt;collide(b,.4);
+  if(Math.max(Math.abs(b.x),Math.abs(b.z))>YARD-1)b.a=Math.atan2(-b.x,-b.z);
+  b.y=.3+Math.abs(Math.sin(u*Math.PI*2.5))*2.2*Math.min(1,u*2);
+  b.g.scale.setScalar(1+.75*u);b.g.position.set(b.x,b.y,b.z);b.g.rotation.set(S.t*13%6.28,b.a,S.t*9%6.28);
+  if(Math.random()<dt*30)bit(b.x,b.y+.4,b.z,'#ffffff',1.5,true);
+  if(!b.balloon){b.size=1;b.g.scale.setScalar(1);b.g.rotation.set(0,b.a,0);b.freeze=.8;b.vy=0;}
+}
+function updateBird(b,dt){
+  if(b.balloon>0)return updateBalloon(b,dt);
+  b.safe=Math.max(0,b.safe-dt);const locas=S.def.twist==='locas'&&isHen(b);
+  const dx=b.x-maya.x,dz=b.z-maya.z,d=Math.hypot(dx,dz)||.01,away=Math.atan2(dx,dz),cock=b.kind==='gallo';
+  b.t-=dt;b.freeze=Math.max(0,b.freeze-dt);b.panic=Math.max(0,b.panic-dt);b.rest=Math.max(0,b.rest-dt);b.charge=Math.max(0,b.charge-dt);
+  let want=0,goal=b.a,turn=8;
+  if(S.mode!=='play'){b.panic=0;b.charge=0;}
+  if(b.freeze>0){want=0;}
+  else if(cock){
+    if(S.mode==='play'&&!b.rest&&!b.charge&&d<11&&maya.safe<=0){b.charge=2.4;pop('¡KIKIRIKÍ!',b.x,1.9,b.z,'#ff9a7a');}
+    if(b.charge>0){goal=away+Math.PI;want=b.charge>1.9?0:8.6;turn=4;if(b.charge<=dt)b.rest=2.5;}
+    else want=1.4;
+  }else{
+    if(S.mode==='play'&&d<CFG.miedo){b.panic=1.4;}
+    if(b.panic>0){goal=away+Math.sin(S.t*5+b.step)*.75;want=CFG.velGallina*({dorada:1.25,gorda:.55}[b.kind]||1)*(locas?1.15:1);}
+    // también le escapan a los ladrones; a la comadreja la ven tarde
+    for(const q of rivals)if((q.state==='hunt'||q.state==='carry')&&Math.hypot(b.x-q.x,b.z-q.z)<(q.kind==='zorro'?3.5:1.6)){b.panic=Math.max(b.panic,.5);goal=Math.atan2(b.x-q.x,b.z-q.z)+Math.sin(S.t*5+b.step)*.5;want=CFG.velGallina*.85;break;}
+  }
+  if(!b.freeze&&!b.panic&&!b.charge){
+    if(b.t<=0){b.act=Math.random()<.5?'walk':'peck';b.t=rnd(.8,2.6);b.goal=rnd(0,6.28);}
+    if(b.act==='walk'){want=1.3;goal=b.goal??b.a;turn=3;}else want=0;
+  }
+  // cerca del cerco, dobla hacia el centro
+  const edge=Math.max(Math.abs(b.x),Math.abs(b.z))-(YARD-2.2);
+  if(edge>0&&want>0&&!b.charge){const k=clamp(edge/1.6,0,1)*.75,ca=Math.atan2(-b.x,-b.z);goal=Math.atan2(Math.sin(goal)*(1-k)+Math.sin(ca)*k,Math.cos(goal)*(1-k)+Math.cos(ca)*k);}
+  b.a+=angDiff(goal,b.a)*Math.min(1,dt*turn);
+  b.speed+=(want-b.speed)*Math.min(1,dt*7);
+  b.x+=Math.sin(b.a)*b.speed*dt;b.z+=Math.cos(b.a)*b.speed*dt;collide(b,cock?.45:.3);
+  if(b.panic>0&&b.y===0&&Math.random()<dt*(locas?2.6:1.6))b.vy=locas?7.5:4;
+  b.vy-=14*dt;if(b.chute){b.vy=Math.max(b.vy,-3);if(b.y<=.05){b.g.remove(b.chute);b.chute=null;}}b.y=Math.max(0,b.y+b.vy*dt);if(b.y===0&&b.vy<0)b.vy=0;
+  // animación
+  b.step+=dt*(4+b.speed*3.2);const wild=b.panic>0||b.charge>0||b.y>0;
+  b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.a;b.g.rotation.z=wild?Math.sin(b.step)*.16:0;
+  b.legs.forEach((l,i)=>l.rotation.x=Math.sin(b.step+i*Math.PI)*Math.min(1,b.speed*.6)*.9);
+  b.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(wild?.9+Math.sin(S.t*38)*.7:0));
+  const peck=b.act==='peck'&&!wild&&!b.freeze;
+  b.b.rotation.x+=((peck?.75+Math.sin(S.t*9+b.step)*.25:0)-b.b.rotation.x)*Math.min(1,dt*10);
+  b.h.position.z=.26+(b.speed>.3&&!wild?Math.sin(b.step)*.04:0);
+  if(b.freeze>0)b.g.position.x+=Math.sin(S.t*60)*.025;
+  if(b.panic>0&&Math.random()<dt*2)bit(b.x,b.y+.4,b.z,'#ffffff',1.2,true);
+  // contacto con Maya
+  if(S.mode!=='play'||maya.held>0)return;
+  const reach=maya.bite>0?1.15:.8,hx=b.x-maya.x-Math.sin(maya.a)*.55,hz=b.z-maya.z-Math.cos(maya.a)*.55,near=Math.hypot(hx,hz)<reach&&b.y<1.5;
+  if(near&&(maya.bite>0||maya.turbo>0||(CFG.tocar&&!cock)))return kill(b);
+  if(cock&&b.charge>0&&d<1.2&&maya.safe<=0){
+    maya.stun=.8;maya.safe=2.5;maya.vx=Math.sin(b.a)*13;maya.vz=Math.cos(b.a)*13;b.charge=0;b.rest=4;
+    S.shake=calm?0:.35;S.combo=0;pop('¡PICOTAZO!',maya.x,1.9,maya.z,'#ff9a7a');
+  }
+}
+const FENCE=YARD+.6;
+function updateRival(q,dt){
+  const edge=Math.max(Math.abs(q.x),Math.abs(q.z));let want=0,goal=q.a;
+  q.t-=dt;
+  if(q.state==='fly'){                       // sale volando por encima del cerco
+    q.x+=Math.sin(q.a)*17*dt;q.z+=Math.cos(q.a)*17*dt;q.vy-=11*dt;q.y=Math.max(0,q.y+q.vy*dt);
+    q.g.position.set(q.x,q.y,q.z);q.g.rotation.x+=dt*14;if(q.t<=0)q.gone=true;return;
+  }
+  const v=q.kind==='zorro'?CFG.velZorro:CFG.velComadreja;
+  if(q.state==='dead'){if(q.t<=0)q.state='hunt';}
+  else if(S.mode==='play'){
+    if(q.state==='hunt'){
+      let best=null,bd=1e9;
+      for(const b of birds){if(!isHen(b)||b.balloon||b.y>1.3||b.safe>0)continue;const d=Math.hypot(b.x-q.x,b.z-q.z);if(d<bd){bd=d;best=b;}}
+      if(best){goal=Math.atan2(best.x-q.x,best.z-q.z);want=v;
+        if(bd<.75&&edge<YARD){
+          birds.splice(birds.indexOf(best),1);q.prey=best;q.state='carry';feathers(best,8);
+          q.mouth.add(best.g);best.g.position.set(0,-.35,.1);best.g.rotation.set(0,Math.PI/2,.5);pop('¡ÑAM!',q.x,1.6,q.z,'#ffb14a');
+        }}
+      else want=edge>YARD-3?v*.5:0;
+    }else{                                   // carry o flee: al borde más cercano
+      goal=Math.abs(q.x)>Math.abs(q.z)?Math.sign(q.x)*Math.PI/2:(q.z>0?0:Math.PI);want=v*(q.prey?.72:1.3);
+      if(edge>FENCE+6){if(q.prey)S.stolen++;q.gone=true;return;}
+    }
+  }
+  q.a+=angDiff(goal,q.a)*Math.min(1,dt*6);q.speed+=(want-q.speed)*Math.min(1,dt*6);
+  q.x+=Math.sin(q.a)*q.speed*dt;q.z+=Math.cos(q.a)*q.speed*dt;
+  for(const s of solids){const dx=q.x-s.x,dz=q.z-s.z,d=Math.hypot(dx,dz)||.01,m=s.r+.35;
+    if(d<m){q.x=s.x+dx/d*m+dz/d*q.speed*dt;q.z=s.z+dz/d*m-dx/d*q.speed*dt;}}      // rodea el obstáculo
+  // salta el cerco
+  const j=Math.abs(Math.max(Math.abs(q.x),Math.abs(q.z))-FENCE);q.y=j<2?Math.cos(j/2*Math.PI/2)*1.75:0;
+  q.step+=q.speed*dt*2.6;const dead=q.state==='dead';
+  q.g.position.set(q.x,q.y+(dead?.5:0),q.z);q.g.rotation.set(0,q.a,dead?Math.PI:0);
+  q.legs.forEach((l,i)=>l.rotation.x=dead?Math.sin(i*2)*.2:Math.sin(q.step+(i%2)*Math.PI+(i>1?1.5:0))*Math.min(1,q.speed*.4)*.8);
+  q.tail.rotation.y=dead?0:Math.sin(S.t*6)*.35;
+  if(q.prey){q.prey.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(1+Math.sin(S.t*34)*.7));}
+  if(S.mode==='play'&&!maya.held&&(maya.bite>0||maya.turbo>0)&&Math.hypot(q.x-maya.x-Math.sin(maya.a)*.5,q.z-maya.z-Math.cos(maya.a)*.5)<1.25)hitRival(q);
+}
+function updateThief(){                      // cartel que señala al ladrón, también fuera de la pantalla
+  const e=$('thief'),q=S.mode==='play'&&rivals.filter(q=>q.prey).sort((a,b)=>Math.hypot(a.x-maya.x,a.z-maya.z)-Math.hypot(b.x-maya.x,b.z-maya.z))[0];
+  e.hidden=!q;if(!q)return;
+  tmpV.set(q.x,q.y+1.5,q.z).project(cam);let {x,y}=tmpV;
+  if(tmpV.z>1){x=x>0?-1:1;y=-.6;}
+  const w=e.offsetWidth/2+10;
+  e.style.transform=`translate(${clamp((x+1)*innerWidth/2,w,innerWidth-w)}px,${clamp((1-y)*innerHeight/2,110,innerHeight-130)}px) translate(-50%,-50%)`;
+}
+function updateHuman(dt){
+  const h=human;h.g.visible=CFG.humano;
+  if(!CFG.humano){maya.held=0;return;}
+  h.shock=Math.max(0,h.shock-dt);h.rest=Math.max(0,h.rest-dt);h.say-=dt;
+  const dx=maya.x-h.x,dz=maya.z-h.z,d=Math.hypot(dx,dz);let sp=0;
+  h.a+=angDiff(Math.atan2(dx,dz),h.a)*Math.min(1,dt*5);
+  if(maya.held>0){maya.held-=dt;if(maya.held<=0){maya.held=0;maya.safe=2;h.rest=4;}}
+  else if(S.mode==='play'&&!h.shock&&!h.rest){
+    if(d>1.2)sp=CFG.velHumano;
+    if(d<1.5&&maya.safe<=0&&maya.bite<=0){maya.held=1.8;S.combo=0;pop(pick(['¡Te agarré!','¡Mala! ¡Mala!','¡Soltá eso!']),h.x,2.9,h.z,'#ffe27a',1.7);}
+    else if(h.say<=0){h.say=rnd(5,9);pop(pick(['¡Maya, vení!','¡Dejá eso!','¡Eso no se come!','¡Tengo una galletita!','¡Otra vez no!']),h.x,2.9,h.z,'#fff',1.6);}
+  }
+  h.x+=Math.sin(h.a)*sp*dt;h.z+=Math.cos(h.a)*sp*dt;collide(h,.4);
+  h.walk+=sp*dt*2.2;const w=sp?1:0;
+  h.g.position.set(h.x,Math.abs(Math.sin(h.walk))*.08*w,h.z);h.g.rotation.y=h.a;
+  h.legs.forEach((l,i)=>l.rotation.x=Math.sin(h.walk+i*Math.PI)*.8*w);
+  // con cada gallina muerta se agarra la cabeza
+  h.arms.forEach((a,i)=>{const s=i?1:-1,x=h.shock?-2.75+Math.sin(S.t*25)*.08:maya.held?-1.2+Math.sin(S.t*16)*.35:sp?-1.45+Math.sin(h.walk+i*2)*.2:0,z=h.shock?-s*.42:s*.12;
+    a.rotation.x+=(x-a.rotation.x)*Math.min(1,dt*14);a.rotation.z+=(z-a.rotation.z)*Math.min(1,dt*14);});
+  h.mouth.scale.y=h.shock?.12:.03+(maya.held?Math.abs(Math.sin(S.t*14))*.06:0);h.h.rotation.z=h.shock?Math.sin(S.t*18)*.14:0;
+}
+function updateWorld(dt){
+  S.t+=dt;updateMaya(dt);
+  for(const b of [...birds])updateBird(b,dt);
+  for(const q of [...rivals])updateRival(q,dt);
+  rivals=rivals.filter(q=>{if(q.gone)scene.remove(q.g);return !q.gone;});
+  updateHuman(dt);updateRope(dt);updateBits(dt);
+  for(let i=ghosts.length;i--;){const g=ghosts[i];g.t+=dt;const k=Math.min(1,g.t*3)*Math.min(1,(3.2-g.t)*2);
+    if(g.t>=3.2){scene.remove(g.g);ghosts.splice(i,1);continue;}
+    g.g.scale.setScalar(Math.max(.01,k));g.g.position.set(g.x+Math.sin(g.t*4)*.25,g.t*2.1,g.z);g.g.rotation.y=g.t*2.5;g.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(1.1+Math.sin(g.t*14)*.6));}
+  if(S.mode!=='play')return;
+  S.comboT-=dt;if(S.comboT<=0)S.combo=0;
+  if(S.intro>0){S.intro-=dt;if(S.intro<=0)$('intro').hidden=true;}
+  // salen gallinas nuevas mientras queden en el gallinero
+  S.spawn-=dt;S.cock-=dt;S.thief-=dt;
+  if(S.spawn<=0){S.spawn=S.def.twist==='lluvia'?.45:.8;
+    const cock=birds.find(b=>!isHen(b)),n=birds.filter(isHen).length;
+    if(CFG.gallo&&!cock&&S.cock<=0)spawnBird('gallo');
+    if(!CFG.gallo&&cock){scene.remove(cock.g);birds.splice(birds.indexOf(cock),1);}
+    if(n<CFG.gallinas&&S.stock>0){S.stock--;spawnBird(henKind());}
+  }
+  if(S.thief<=0){S.thief=CFG.ladrones*rnd(.7,1.3);
+    const n=k=>rivals.filter(q=>q.kind===k).length,o=[];
+    if(CFG.zorros&&n('zorro')<S.def.foxes)o.push('zorro');
+    if(CFG.comadrejas&&n('comadreja')<S.def.opos)o.push('comadreja');
+    if(o.length)spawnRival(pick(o));
+  }
+  hud();
+  if(S.pts>=S.goal)finish(true);else if(hensLeft()===0)finish(false);
+}
+
+// ------------------------------------------------------------------ 9. Cámara y bucle
+const camPos=new T.Vector3(0,3,6),camAt=new T.Vector3();
+function updateCam(dt){
+  let px,py,pz,ax,ay,az,k;
+  if(S.mode==='title'){const a=.55+Math.sin(S.t*.35)*.5,r=cam.aspect<1?6:5.4;px=maya.x+Math.sin(a)*r;py=1.75;pz=maya.z+Math.cos(a)*r;ax=maya.x;ay=.72;az=maya.z;k=6;}
+  else{const s=Math.sin(camYaw),c=Math.cos(camYaw),r=cam.aspect<1?7.6:6.6;px=maya.x-s*r;py=3.9;pz=maya.z-c*r;ax=maya.x+s*2;ay=1;az=maya.z+c*2;k=9;}
+  const f=1-Math.exp(-k*dt);camPos.lerp(tmpV.set(px,py,pz),f);camAt.lerp(tmpV.set(ax,ay,az),f);
+  S.shake=Math.max(0,S.shake-dt);const q=S.shake*.6;
+  cam.position.copy(camPos);cam.position.x+=rnd(-q,q);cam.position.y+=rnd(-q,q);cam.lookAt(camAt);
+  sun.target.position.set(maya.x,0,maya.z);sun.position.set(maya.x+14,26,maya.z+12);
+}
+S.stock=10;populate();human.x=-6;human.z=-7;resetRope();camAt.set(0,.95,0);
+window.maya={CFG,S,maya,human,get birds(){return birds;},get rivals(){return rivals;},start,advance,bite,bark,spawnBird,spawnRival,woof};   // para probar desde la consola
+let last=performance.now();
+renderer.setAnimationLoop(now=>{
+  const real=clamp((now-last)/1000,0,.05);last=now;
+  if(S.mode!=='pause'){
+    S.slow=Math.max(0,S.slow-real);
+    updateWorld(real*(S.slow>0?.12:1));updateCam(real);updatePops(real);updateThief();
+  }
+  $('touch').hidden=$('mission').hidden=S.mode!=='play';
+  renderer.render(scene,cam);
+});
+</script>
+</body>
+</html>
